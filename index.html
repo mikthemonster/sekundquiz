@@ -302,9 +302,10 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     preecho:{name:'Omvendt ekko',desc:'Ekkoet kommer før lyden i stedet for efter.'},
     mix:{name:'Blandet',desc:'Benspændet skifter fra sang til sang. Det står på skærmen, hvilket der gælder for hver sang.'},
     precave:{name:'Kun genklang',desc:'I hører kun genklangen, der svulmer op. Selve lyden kommer aldrig.'},
-    phones:{name:'Datterens walkman',desc:'Emo-teenagedatteren sidder ved siden af med sin walkman. I hører kun det, der siver ud af høretelefonerne.'}
+    phones:{name:'Datterens walkman',desc:'Emo-teenagedatteren sidder ved siden af med sin walkman. I hører kun det, der siver ud af høretelefonerne.'},
+    wobble:{name:'Skæv plade',desc:'Pladen er skæv, så sangen gynger op og ned i fart og tonehøjde.'}
   };
-  var THEME_ORDER=['plain','mix','wall','water','speed','chop','rev','mash','preecho','precave','phones'];
+  var THEME_ORDER=['plain','mix','wall','water','speed','chop','rev','mash','preecho','precave','phones','wobble'];
   /* de benspænd, der kan trækkes tilfældigt: ikke Opvarmning, ikke Blandet, og To på én gang kun for hele runder */
   var RANDOM_ROUND=THEME_ORDER.filter(function(k){return k!=='plain'&&k!=='mix'});
   var RANDOM_SONG=RANDOM_ROUND.filter(function(k){return k!=='mash'});
@@ -942,6 +943,9 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     if(ctx.state==='suspended')ctx.resume();
     var t=plain?'plain':theme(),sr=ctx.sampleRate;
     var rate=t==='speed'?(step.n%2?2:0.5):1;
+    /* Skæv plade: ± 6 halvtoner, 2,5 bølger pr. sekund */
+    var wobUp=Math.pow(2,6/12),wobHz=2.5,wobMid=(wobUp+1/wobUp)/2,wobAmp=(wobUp-1/wobUp)/2;
+    if(t==='wobble')rate=wobMid;
     var n=Math.floor(Math.min(len*rate,28)*sr),c,i;
     /* toEnd: fra klippets startsted og resten af smagsprøven */
     if(toEnd)n=Math.min.apply(null,step.tracks.map(function(tr){return tr.buf.length-Math.floor(tr.start*sr)}));
@@ -987,6 +991,11 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       }
       var raw=ctx.createBufferSource();raw.buffer=ab;raw.playbackRate.value=rate;
       bus=ctx.createGain();bus.connect(ctx.destination);
+      if(t==='wobble'){
+        var wn=64,ph=Math.random()*6.2832,cycles=Math.ceil(data[0].length/sr*wobHz)+1,curve=new Float32Array((wn-1)*cycles+1),wi;
+        for(wi=0;wi<curve.length;wi++)curve[wi]=wobMid+wobAmp*Math.sin(ph+wi/(wn-1)*6.2832);
+        raw.playbackRate.setValueCurveAtTime(curve,ctx.currentTime,cycles/wobHz);
+      }
       var node=raw;
       if(t==='wall'||t==='water'){
         var water=t==='water',f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter(),up=ctx.createGain();
