@@ -226,12 +226,12 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     </div>
     <p class="small muted" id="playhelp"></p>
     <div id="prewrap" hidden>
-      <h2>Køb før klippet</h2>
+      <h2>I runder uden benspænd</h2>
       <div class="seg" id="premode">
         <button type="button" data-v="on" class="on">Sabotage og sats</button>
         <button type="button" data-v="off">Slået fra</button>
       </div>
-      <p class="small muted">Før hver sang kan et andet hold betale for at lægge et ekstra benspænd på, og holdet med turen kan købe dobbelt tid eller satse på dobbelt point.</p>
+      <p class="small muted">Gælder kun runder uden benspænd (Lige i øret). Før hver sang kan et andet hold betale for at lægge et benspænd på, og holdet med turen kan satse: et benspænd mod dobbelt point.</p>
     </div>
   </div>
   <div class="panel">
@@ -871,7 +871,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     if(withButtons){
       $('bonushelp').textContent='Titlen giver point. Kan holdet også kunstneren, giver det '+bonus()+' ekstra.';
       $('jokerhelp').hidden=!turns&&!canJoker;
-      $('jokerhelp').textContent=turns?'Butik: holdet med turen kan købe for sine point. Prisen betales, uanset om svaret er rigtigt, og man kan ikke købe for mere, end man har. En joker fjerner alle benspænd for holdets eget forsøg.'
+      $('jokerhelp').textContent=turns?'Butik: holdet med turen kan købe for sine point. Prisen betales, uanset om svaret er rigtigt, og man kan ikke købe for mere, end man har. En joker fjerner benspændet for holdets eget forsøg, og dobbelt tid gør hvert sekund dobbelt så langt.'
         :'Joker: holdet hører klippet uden benspænd, men får kun halve point for sangen. Én joker pr. hold.';
     }
   }
@@ -888,10 +888,9 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     if(step.phase==='pre'){
       var can=extraChoices().length>0;
       box.appendChild(el('p','who',tm.name+' har turen'));
-      if(step.extra)box.appendChild(el('p','hint',(step.stake===i?tm.name+' satser: ':'Sabotage: ')+'ekstra benspænd '+THEMES[step.extra].name+(step.stake===i?', og rigtigt svar giver dobbelt point.':'.')));
-      if(step.dtime)box.appendChild(el('p','hint','Dobbelt tid: hvert sekund varer to.'));
+      if(step.extra)box.appendChild(el('p','hint',(step.stake===i?tm.name+' satser: ':'Sabotage: ')+'benspændet '+THEMES[step.extra].name+(step.stake===i?', og rigtigt svar giver dobbelt point.':'.')));
       if(can&&n>1){
-        box.appendChild(el('p','small muted','1. De andre hold: sabotage lægger et tilfældigt ekstra benspænd på sangen. Pris '+SABOTAGE+' point.'));
+        box.appendChild(el('p','small muted','1. De andre hold: sabotage lægger et tilfældigt benspænd på sangen. Pris '+SABOTAGE+' point.'));
         var sab=el('div','row');
         teams.forEach(function(o,k){
           if(k===i)return;
@@ -903,12 +902,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
         });
         box.appendChild(sab);
       }
-      box.appendChild(el('p','small muted',(can&&n>1?'2. ':'')+tm.name+' ('+tm.score+' point) kan købe dobbelt tid'+(can?' eller satse: et tilfældigt ekstra benspænd og dobbelt point, men et forkert svar koster sangens værdi.':'.')));
+      box.appendChild(el('p','small muted',(n>1?'2. ':'')+tm.name+' kan satse: et tilfældigt benspænd og dobbelt point, men et forkert svar koster sangens værdi.'));
       var mine=el('div','row');
-      var dt=el('button',null,'Dobbelt tid −'+DOUBLETIME);dt.type='button';
-      dt.disabled=step.dtime||tm.score<DOUBLETIME;
-      dt.addEventListener('click',function(){tm.score-=DOUBLETIME;step.dtime=true;step.preOwn=true;redraw()});
-      mine.appendChild(dt);
       if(can){
         var sats=el('button',null,'Sats');sats.type='button';
         sats.disabled=!!step.extra;
@@ -973,6 +968,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     var words=title?title.split(/\s+/).length:0;
     var goods=[];
     if(theme()!=='plain'||step.extra)goods.push({key:'joker',label:'Joker',price:5,off:step.plain});
+    goods.push({key:'dtime',label:'Dobbelt tid',price:DOUBLETIME,off:step.dtime});
     goods.push({key:'year',label:'Årstal',price:2,off:!tr||!tr.year,text:'Sangen udkom i '+(tr&&tr.year)+'.'});
     goods.push({key:'letter',label:'Første bogstav',price:2,off:!first,text:'Kunstnerens navn begynder med '+first+'.'});
     goods.push({key:'words',label:'Antal ord',price:2,off:!words,text:'Titlen har '+words+(words===1?' ord.':' ord.')});
@@ -986,7 +982,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       b.addEventListener('click',function(){
         stop();if(step.tracks)$('status').textContent='';
         tm.score-=g.price;
-        if(g.key==='joker')step.plain=true;else step.hints[g.key]=g.text;
+        if(g.key==='joker')step.plain=true;else if(g.key==='dtime')step.dtime=true;else step.hints[g.key]=g.text;
         redraw();
       });
       shop.appendChild(b);
@@ -1018,7 +1014,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     stop();L=1;step.halved={};step.given={};step.plain=false;step.tracks=null;
     step.turn=idx%teams.length;step.phase='turn';step.last='';step.msg='';step.hints={};step.found=0;step.bonus={};
     step.extra=null;step.stake=-1;step.lost=0;step.dtime=false;step.preOwn=false;
-    if(opts.playmode!=='free'&&opts.premode==='on')step.phase='pre';
+    /* sabotage og sats findes kun i runder uden benspænd */
+    if(opts.playmode!=='free'&&opts.premode==='on'&&theme()==='plain')step.phase='pre';
     $('answer').hidden=true;$('reveal').hidden=false;
     $('roundlabel').textContent=showRounds?'Runde '+(step.r+1)+' · '+THEMES[rounds[step.r].theme].name+(rounds[step.r].double?' · dobbelt point':''):'';
     $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1)+' af '+steps.length;
