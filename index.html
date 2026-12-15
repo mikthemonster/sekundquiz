@@ -879,9 +879,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   function variantText(){
     if(step.plain)return 'uden benspænd';
     var t=theme();
-    if(t==='speed')return step.n%2?'i dobbelt fart':'i halv fart, så det varer '+2*L+' sek.';
+    if(t==='speed')return step.n%2?'i dobbelt fart':'i halv fart';
     if(t==='plain')return '';
-    if(t==='precave')return THEMES[t].name.toLowerCase()+', så det varer '+2*L+' sek.';
     return THEMES[t].name.toLowerCase();
   }
   function drawLen(){
