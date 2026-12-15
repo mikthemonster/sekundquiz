@@ -70,6 +70,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 .roundrow{border-top:1.5px solid var(--brass);padding-top:10px;margin-top:6px}
 .roundrow select{flex:1}
 .line select{flex:1}
+.line .sq{width:52px;min-height:52px;padding:0}
+.line #more{flex:1;min-height:52px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;padding:8px 12px;font-weight:600}
 .status{min-height:1.45em}
@@ -244,7 +246,10 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     <div class="ticks" id="ticks" aria-hidden="true"></div>
     <p class="status small muted" id="status" role="status"></p>
     <button id="play" type="button" class="primary big">Spil klippet</button>
-    <button id="more" type="button">1 sek. mere</button>
+    <div class="line">
+      <button id="less" type="button" class="sq" aria-label="1 sek. mindre">−1</button>
+      <button id="more" type="button">1 sek. mere</button>
+    </div>
   </div>
 
   <div class="panel">
@@ -798,6 +803,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   }
   function drawLen(){
     $('len').textContent=L;
+    $('less').disabled=L<=1;
     $('worth').textContent=worth();
     $('variant').textContent=variantText();
     var tk=$('ticks');tk.textContent='';
@@ -997,7 +1003,9 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   }
 
   $('play').addEventListener('click',function(){playClip(L,step.plain)});
-  $('more').addEventListener('click',function(){L+=1;drawLen();playClip(L,step.plain)});
+  /* de to knapper ændrer kun klippets længde; Spil klippet afspiller */
+  $('more').addEventListener('click',function(){L+=1;drawLen()});
+  $('less').addEventListener('click',function(){if(L>1){L-=1;drawLen()}});
   function reveal(){
     $('answer').textContent=step.songs.map(function(f){return f.artist+' - '+f.title}).join('  +  ');
     $('answer').hidden=false;
