@@ -17,3 +17,9 @@ rocket-rock.txt
 rocket-funky.txt
 miks-music-bingo.txt
 nytaars-bingo.txt
+rocket-floor-fillers.txt
+rocket-hip-hop.txt
+rocket-klub-dance.txt
+rocket-rnb.txt
+rocket-latino-rnb.txt
+rocket-skaeve.txt
