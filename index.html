@@ -906,7 +906,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     if(step.extra){
       var res=el('div','panel');
       res.appendChild(el('p','answer',THEMES[step.extra].name));
-      res.appendChild(el('p','muted',step.stake===i?tm.name+' har satset. Sangen får dette benspænd, og et rigtigt svar giver halvanden gang så mange point. Et forkert svar koster sangens værdi.':'Sabotage. Sangen får dette benspænd.'));
+      res.appendChild(el('p','muted',step.stake===i?tm.name+' har satset. Sangen får dette benspænd, og et rigtigt svar giver halvanden gang så mange point.':'Sabotage. Sangen får dette benspænd.'));
       box.appendChild(res);
     }
     if(n>1){
@@ -924,7 +924,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     }
     var p2=el('div','panel');
     p2.appendChild(el('h2',null,(n>1?'2. ':'')+'Sats'));
-    p2.appendChild(el('p','small muted',tm.name+' kan satse: et tilfældigt benspænd og halvanden gang så mange point, men et forkert svar koster sangens værdi.'));
+    p2.appendChild(el('p','small muted',tm.name+' kan satse: sangen får et tilfældigt benspænd, og et rigtigt svar giver halvanden gang så mange point.'));
     var sats=el('button',null,tm.name+' satser');sats.type='button';
     sats.disabled=!!step.extra;
     sats.addEventListener('click',function(){step.extra=pickExtra();step.stake=i;step.preOwn=true;redraw()});
@@ -946,7 +946,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     if(step.phase==='steal'){
       var half=Math.ceil(worth()/2);
       box.appendChild(el('p','who','De andre må stjæle'));
-      box.appendChild(el('p','small muted',tm.name+' svarede forkert'+(step.lost?' og mistede '+step.lost+' point på satsningen':'')+'. Det første hold med det rigtige svar får '+half+' point.'));
+      box.appendChild(el('p','small muted',tm.name+' svarede forkert'+'. Det første hold med det rigtige svar får '+half+' point.'));
       var sr=el('div','row');
       teams.forEach(function(o,k){if(k!==i)btn(sr,o.name+' +'+half,'primary',function(){give(k,half,' for at stjæle sangen')})});
       box.appendChild(sr);
@@ -957,7 +957,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     /* en satsning giver halvanden gang sangens værdi, rundet op */
     if(staked)pts=Math.ceil(pts*1.5);
     box.appendChild(el('p','who',tm.name+' har turen'));
-    if(staked)box.appendChild(el('p','hint',tm.name+' har satset: halvanden gang så mange point ved rigtigt svar, men et forkert svar koster '+Math.min(tm.score,worth())+' point.'));
+    if(staked)box.appendChild(el('p','hint',tm.name+' har satset: halvanden gang så mange point ved rigtigt svar.'));
     if(step.dtime)box.appendChild(el('p','hint','Dobbelt tid: hvert sekund varer to.'));
     box.appendChild(el('p','small muted',(step.last?step.last+' ':'')+(own?'Kun de må svare. De bestemmer selv, om klippet skal være længere, og de har ét gæt.':'De må gætte, passe eller bede om 1 sek. mere.')));
     var row=el('div','row');
@@ -973,10 +973,6 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     btn(row,'Titel +'+pts,'primary',function(){right(pts)});
     btn(row,'Titel og kunstner +'+(pts+bonus()),'primary',function(){right(pts+bonus())});
     function onward(what){
-      if(staked&&what!=='passede'){
-        var loss=Math.min(tm.score,worth());tm.score-=loss;step.stake=-1;
-        what+=' og mistede '+loss+' point på satsningen';step.lost=loss;
-      }
       if(own){
         if(n>1)step.phase='steal';else{step.phase='done';step.msg='Ingen point for denne sang.'}
       }else{
