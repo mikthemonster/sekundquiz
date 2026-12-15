@@ -175,6 +175,14 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
       <button id="more" type="button">1 sek. mere</button>
       <button id="rev" type="button" aria-pressed="false">Baglæns</button>
     </div>
+    <h2>Hvad skal kunne høres?</h2>
+    <div class="row" id="soundmode">
+      <button type="button" data-v="all" class="on">Det hele</button>
+      <button type="button" data-v="low">Kun bunden</button>
+      <button type="button" data-v="high">Kun toppen</button>
+      <button type="button" data-v="side">Uden midten</button>
+    </div>
+    <p class="small muted">Bunden er bas og stortromme. Toppen er hi-hat og bækkener. Uden midten dæmper typisk forsangeren.</p>
   </div>
 
   <div class="panel">
@@ -467,6 +475,34 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
     if(src){try{src.onended=null;src.stop()}catch(e){}src=null}
   }
 
+  /* Grove lydfiltre, ikke ægte instrumentspor. Returnerer den node, kilden skal kobles til. */
+  var sound='all';
+  function biquads(type,freq,dest){
+    var a=ctx.createBiquadFilter(),b=ctx.createBiquadFilter();
+    a.type=b.type=type;a.frequency.value=b.frequency.value=freq;a.Q.value=b.Q.value=0.7;
+    a.connect(b);b.connect(dest);return a;
+  }
+  function soundChain(dest){
+    if(sound==='all')return dest;
+    var boost=ctx.createGain();boost.connect(dest);
+    if(sound==='low'){boost.gain.value=2.5;return biquads('lowpass',160,boost)}
+    if(sound==='high'){boost.gain.value=3;return biquads('highpass',5000,boost)}
+    /* side: venstre minus højre fjerner det, der ligger midt i lydbilledet */
+    if(buf.numberOfChannels<2)return dest;
+    boost.gain.value=1.6;
+    var inp=ctx.createGain(),split=ctx.createChannelSplitter(2);
+    var l=ctx.createGain(),r=ctx.createGain();r.gain.value=-1;
+    inp.connect(split);split.connect(l,0);split.connect(r,1);
+    var sum=ctx.createGain();sum.channelCount=1;sum.channelCountMode='explicit';
+    l.connect(sum);r.connect(sum);sum.connect(boost);
+    return inp;
+  }
+  $('soundmode').addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    sound=b.dataset.v;
+    Array.prototype.forEach.call(this.children,function(c){c.classList.toggle('on',c===b)});
+  });
+
   function playClip(len,off){
     if(!buf)return;
     stop();
@@ -480,6 +516,7 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
     g.gain.linearRampToValueAtTime(0,now+len);
     g.connect(ctx.destination);
     var s=ctx.createBufferSource();
+    var out=g;g=soundChain(g);
     if(reversed){
       var n=Math.floor(len*sr),s0=Math.floor(off*sr);
       var seg=ctx.createBuffer(buf.numberOfChannels,n,sr);
