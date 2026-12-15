@@ -120,6 +120,25 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   <p id="makemsg" class="small muted" role="status"></p>
 </section>
 
+<!-- PLANLÆG: QUIZZEN ER LAVET -->
+<section id="v-ready" hidden>
+  <button type="button" class="back" data-go="lists">‹ Lister</button>
+  <div>
+    <h1>Quizzen er klar</h1>
+    <p class="muted" id="readyname"></p>
+  </div>
+  <div class="panel">
+    <div id="readyrounds" class="stack"></div>
+    <p class="small muted">Sangene er skjult, så du selv kan gætte med. Du ser først en sang, når svaret vises i quizzen.</p>
+    <p id="readymsg" class="small brass" hidden></p>
+  </div>
+  <button id="readyplay" type="button" class="primary big">Spil den nu</button>
+  <div class="row">
+    <button id="readyagain" type="button">Træk nye sange</button>
+    <button id="readyedit" type="button">Vis og ret listen</button>
+  </div>
+</section>
+
 <!-- PLANLÆG: ÉN LISTE -->
 <section id="v-edit" hidden>
   <button type="button" class="back" data-go="lists">‹ Lister</button>
@@ -334,7 +353,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   function saveTeams(){store('sekundquiz.teams',teams)}
 
   /* ---------- visninger ---------- */
-  var VIEWS=['home','lists','make','edit','pick','setup','round','game','end'];
+  var VIEWS=['home','lists','make','ready','edit','pick','setup','round','game','end'];
   function show(v){
     VIEWS.forEach(function(n){$('v-'+n).hidden=n!==v});
     if(v==='lists')drawLists();
@@ -437,13 +456,19 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   }
   $('makecount').addEventListener('change',drawMake);
   $('makego').addEventListener('click',function(){
-    var used={},usedThemes={},items=[],short=[],names=[],i;
-    for(i=0;i<makeRounds.length;i++){
+    for(var i=0;i<makeRounds.length;i++){
       if(!pools.some(function(pl,j){return makeRounds[i].pools[j]})){
         $('makemsg').textContent='Vælg mindst én sangpulje til runde '+(i+1)+'.';return;
       }
-      if(makeRounds[i].theme!=='random')usedThemes[makeRounds[i].theme]=true;
     }
+    var g=generate();
+    made={id:uid(),name:g.names.join(' + ')+', '+makeRounds.length+(makeRounds.length===1?' runde':' runder'),songs:g.items,secret:true};
+    lists.push(made);saveLists();showReady(g.short);
+  });
+  /* Trækker sange og benspænd ud fra valgene på skærmen. */
+  function generate(){
+    var used={},usedThemes={},items=[],short=[],names=[];
+    makeRounds.forEach(function(r){if(r.theme!=='random')usedThemes[r.theme]=true});
     makeRounds.forEach(function(r,ri){
       var cand=[],t=r.theme;
       pools.forEach(function(pl,j){
@@ -453,9 +478,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       });
       if(t==='random'){
         /* helst et benspænd, quizzen ikke har i forvejen */
-        var all=RANDOM_ROUND;
-        var free=all.filter(function(k){return !usedThemes[k]});
-        if(!free.length)free=all;
+        var free=RANDOM_ROUND.filter(function(k){return !usedThemes[k]});
+        if(!free.length)free=RANDOM_ROUND;
         t=free[Math.floor(Math.random()*free.length)];
         usedThemes[t]=true;
       }
@@ -465,19 +489,39 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       cand.forEach(function(sng){if(got<n&&!used[sng.id]){used[sng.id]=true;items.push(sng);got++}});
       if(got<n)short.push(ri+1);
     });
-    var l={id:uid(),name:names.join(' + ')+', '+makeRounds.length+(makeRounds.length===1?' runde':' runder'),songs:items};
-    lists.push(l);saveLists();openEdit(l);
-    if(short.length)$('results').textContent='Der var ikke sange nok i puljerne til runde '+short.join(', ')+'. Tilføj selv flere, eller vælg flere puljer.';
+    return {items:items,short:short,names:names};
+  }
+  var made=null;
+  function showReady(short){
+    $('readyname').textContent=made.name;
+    var box=$('readyrounds'),g=null,no=0;box.textContent='';
+    made.songs.forEach(function(x){
+      if(x.round){
+        no++;g=el('div','team');
+        g.appendChild(el('span','no brass','R'+no));
+        g.appendChild(el('span','n',THEMES[x.theme].name));
+        g.count=0;g.tail=el('span','small muted','0 sange');g.appendChild(g.tail);box.appendChild(g);
+      }else if(g){g.count++;g.tail.textContent=nSongs(g.count)}
+    });
+    $('readymsg').hidden=!(short&&short.length);
+    if(short&&short.length)$('readymsg').textContent='Der var ikke sange nok i puljerne til runde '+short.join(', ')+'.';
+    show('ready');
+  }
+  $('readyagain').addEventListener('click',function(){
+    var g=generate();made.songs=g.items;saveLists();showReady(g.short);
   });
+  $('readyedit').addEventListener('click',function(){openEdit(made)});
+  $('readyplay').addEventListener('click',function(){chooseForQuiz(made)});
 
   /* ---------- planlæg: én liste ---------- */
-  var cur=null,delArmed=false;
+  var cur=null,delArmed=false,showSecret=false;   /* showSecret: sangene i en skjult liste er slået til for nu */
   function openEdit(l){
     cur=l;
     $('listname').value=l.name;
     $('results').textContent='';$('q').value='';
     $('linkbox').hidden=true;$('linkmsg').hidden=true;
     $('textbox').hidden=true;$('textmsg').hidden=true;
+    showSecret=false;
     disarmDelete();
     drawSongs();show('edit');
   }
@@ -493,7 +537,13 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     var total=songsOf(cur).length;
     $('songcount').textContent=total?nSongs(total):'';
     if(!cur.songs.length){box.appendChild(el('p','small muted','Listen er tom. Søg ovenfor, og tryk Tilføj.'));return}
-    var songNo=0,roundNo=0,last=cur.songs.length-1;
+    var songNo=0,roundNo=0,last=cur.songs.length-1,masked=cur.secret&&!showSecret;
+    if(masked){
+      var rv=el('button',null,'Vis sangene');rv.type='button';
+      rv.addEventListener('click',function(){showSecret=true;drawSongs()});
+      box.appendChild(el('p','small muted','Sangene i denne liste er skjult, så du kan gætte med i quizzen.'));
+      box.appendChild(rv);
+    }
     cur.songs.forEach(function(s,i){
       var r,name;
       if(s.round){
@@ -508,7 +558,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
         if(s.double)dbl.className='on';
         r.appendChild(dbl);
       }else{
-        songNo++;name=s.artist+' - '+s.title;
+        songNo++;name=masked?'Skjult sang '+songNo:s.artist+' - '+s.title;
         r=el('div','team');
         r.appendChild(el('span','no',songNo+'.'));
         r.appendChild(el('span','n small',name));
@@ -613,14 +663,16 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     $('pickempty').hidden=!!usable.length;
     usable.forEach(function(l){
       if(!headed&&shared.indexOf(l)>=0){headed=true;box.appendChild(el('h2',null,'Fælles lister'))}
-      box.appendChild(listButton(l,function(){
-      quizList=l;
-      var rounds=l.songs.filter(function(x){return x.round}).length;
-      $('setupname').textContent=l.name||'Liste uden navn';
-      $('setupcount').textContent=nSongs(songsOf(l).length)+(rounds?' i '+rounds+(rounds===1?' runde':' runder'):'');
-      $('startmsg').hidden=true;
-      drawTeamEdit();show('setup');
-    }))});
+      box.appendChild(listButton(l,function(){chooseForQuiz(l)}));
+    });
+  }
+  function chooseForQuiz(l){
+    quizList=l;
+    var rounds=l.songs.filter(function(x){return x.round}).length;
+    $('setupname').textContent=l.name||'Liste uden navn';
+    $('setupcount').textContent=nSongs(songsOf(l).length)+(rounds?' i '+rounds+(rounds===1?' runde':' runder'):'');
+    $('startmsg').hidden=true;
+    drawTeamEdit();show('setup');
   }
 
   function drawTeamEdit(){
