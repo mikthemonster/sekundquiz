@@ -272,10 +272,9 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     mash:{name:'To på én gang',desc:'To sange spilles oven i hinanden. Der er point for hver sang, I gætter.'},
     preecho:{name:'Omvendt ekko',desc:'Ekkoet kommer før lyden i stedet for efter.'},
     precave:{name:'Kun genklang',desc:'I hører kun genklangen, der svulmer op. Selve lyden kommer aldrig.'},
-    phones:{name:'Datterens walkman',desc:'Emo-teenagedatteren sidder ved siden af med sin walkman. I hører kun det, der siver ud af høretelefonerne.'},
-    side:{name:'Uden midten',desc:'Midten af lydbilledet er fjernet. Ofte er det forsangeren, der forsvinder.'}
+    phones:{name:'Datterens walkman',desc:'Emo-teenagedatteren sidder ved siden af med sin walkman. I hører kun det, der siver ud af høretelefonerne.'}
   };
-  var THEME_ORDER=['plain','wall','water','speed','chop','rev','mash','preecho','precave','side','phones'];
+  var THEME_ORDER=['plain','wall','water','speed','chop','rev','mash','preecho','precave','phones'];
 
   /* ---------- data ---------- */
   /* En liste er en ordnet række af sange {id,artist,title} og rundemærker {round:1,theme,double}. */
@@ -285,6 +284,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     var old=load('sekundquiz.songs',null);
     if(Array.isArray(old)&&old.length)lists.push({id:uid(),name:'Min liste',songs:old});
   }
+  /* et benspænd, der ikke findes længere, bliver til en almindelig runde */
+  lists.forEach(function(l){(l.songs||[]).forEach(function(x){if(x.round&&!THEMES[x.theme])x.theme='plain'})});
   function saveLists(){store('sekundquiz.lists',lists)}
   saveLists();
   function songsOf(l){return l.songs.filter(function(x){return !x.round})}
@@ -305,7 +306,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       if(!line||line.charAt(0)==='#')return;
       if((m=line.match(/^navn:\s*(.+)$/i)))l.name=m[1];
       else if((m=line.match(/^gruppe:\s*(.+)$/i)))l.group=m[1];
-      else if((m=line.match(/^runde:\s*([a-z]+)(\s+x2)?$/i))){if(THEMES[m[1].toLowerCase()])l.songs.push({round:1,theme:m[1].toLowerCase(),double:!!m[2]})}
+      else if((m=line.match(/^runde:\s*([a-z]+)(\s+x2)?$/i))){var th=m[1].toLowerCase();l.songs.push({round:1,theme:THEMES[th]?th:'plain',double:!!m[2]})}
       else if((m=line.match(/^(\d+)\s+(.+)$/))){
         var p=m[2].indexOf(' - ');
         l.songs.push({id:+m[1],artist:p<0?m[2]:m[2].slice(0,p),title:p<0?'':m[2].slice(p+3)});
@@ -587,7 +588,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       var items=[];
       tokens.forEach(function(t){
         var rm=t.match(/^r\.([a-z]+?)(2?)$/);
-        if(rm){if(THEMES[rm[1]])items.push({round:1,theme:rm[1],double:!!rm[2]})}
+        if(rm)items.push({round:1,theme:THEMES[rm[1]]?rm[1]:'plain',double:!!rm[2]});
         else if(by[t]){items.push(by[t]);found++}
       });
       if(!found){msg.textContent='Listen i linket kunne ikke hentes.';return}
@@ -920,12 +921,6 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
           lfo.connect(depth);depth.connect(f1.frequency);lfo.start();
           raw.addEventListener('ended',function(){try{lfo.stop()}catch(e){}});
         }
-      }
-      if(t==='side'){
-        /* venstre minus højre fjerner det, der ligger midt i lydbilledet */
-        var split=ctx.createChannelSplitter(2),l=ctx.createGain(),r=ctx.createGain(),sum=ctx.createGain();
-        r.gain.value=-1;sum.channelCount=1;sum.channelCountMode='explicit';sum.gain.value=1.6;
-        raw.connect(split);split.connect(l,0);split.connect(r,1);l.connect(sum);r.connect(sum);node=sum;
       }
       if(t==='phones')node=phonesChain(raw,bus);
       node.connect(bus);
