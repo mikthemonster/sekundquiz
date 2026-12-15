@@ -96,25 +96,17 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
   </div>
 
   <div class="panel">
-    <h2>Knust lyd</h2>
-    <div class="opts" id="crush">
-      <button type="button" data-v="off" class="on">Fra</button>
-      <button type="button" data-v="1">Let</button>
-      <button type="button" data-v="2">Spillekonsol</button>
-      <button type="button" data-v="3">Smadret</button>
-    </div>
-    <p class="small muted">Let er 8 bit ved 11 kHz. Spillekonsol er 5 bit ved 6 kHz. Smadret er 3 bit ved 3 kHz.</p>
-  </div>
-
-  <div class="panel">
     <h2>Rum</h2>
     <div class="opts" id="room">
       <button type="button" data-v="off" class="on">Fra</button>
       <button type="button" data-v="echo">Ekko</button>
       <button type="button" data-v="hall">Rumklang</button>
       <button type="button" data-v="cave">Kun rummet</button>
+      <button type="button" data-v="preecho">Omvendt ekko</button>
+      <button type="button" data-v="prehall">Omvendt rumklang</button>
+      <button type="button" data-v="precave">Kun omvendt rum</button>
     </div>
-    <p class="small muted">Kun rummet spiller klangen uden den direkte lyd, som musik fra den anden ende af en svømmehal.</p>
+    <p class="small muted">Kun rummet spiller klangen uden den direkte lyd. De omvendte lægger ekkoet eller klangen før lyden i stedet for efter, så hver tone svulmer op, inden den kommer.</p>
   </div>
 
   <div class="panel">
@@ -199,7 +191,7 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
   $('clearB').addEventListener('click',function(){slots.B=null;$('nameB').textContent='Ingen valgt';this.hidden=true});
 
   /* ---------- valg ---------- */
-  ['rate','crush','room','chop','damp'].forEach(function(id){
+  ['rate','room','chop','damp'].forEach(function(id){
     $(id).addEventListener('click',function(e){
       var b=e.target.closest('button');if(!b)return;
       st[id]=id==='rate'?parseFloat(b.dataset.v):b.dataset.v;
@@ -242,15 +234,20 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
     var rms=Math.sqrt(sum/(2*n||1));
     return rms<0.0005?0:Math.min(6,0.12/rms);
   }
-  var CRUSH={'1':[8,11025],'2':[5,6000],'3':[3,3000]};
-  function crush(d,sr){
-    var cfg=CRUSH[st.crush];if(!cfg)return;
-    var half=Math.pow(2,cfg[0])/2,step=Math.max(1,Math.round(sr/cfg[1])),hold=0;
-    for(var i=0;i<d.length;i++){
-      if(i%step===0)hold=Math.round(d[i]*half)/half;
-      d[i]=hold;
+  function roomChain(c,from,to,kind){
+    /* kind: echo | hall | cave. Kobler rummet mellem from og to i lydkonteksten c. */
+    if(kind!=='cave')from.connect(to);
+    if(kind==='echo'){
+      var dl=c.createDelay(1),fb=c.createGain(),wet=c.createGain();
+      dl.delayTime.value=0.27;fb.gain.value=0.5;wet.gain.value=0.6;
+      from.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(to);
+    }else{
+      var cv=c.createConvolver(),w=c.createGain();
+      cv.buffer=hall();w.gain.value=kind==='cave'?0.35:0.22;
+      from.connect(cv);cv.connect(w);w.connect(to);
     }
   }
+  var PRE={preecho:'echo',prehall:'hall',precave:'cave'},playToken=0;
   function hall(){
     if(hallIR)return hallIR;
     var sr=ctx.sampleRate,n=Math.floor(sr*2.8);hallIR=ctx.createBuffer(2,n,sr);
@@ -287,11 +284,35 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
     for(c=0;c<2;c++){
       var d=seg[c];
       for(i=0;i<edge&&i<n;i++){d[i]*=i/edge;d[n-1-i]*=i/edge}
-      crush(d,sr);
-      if(st.rev)Array.prototype.reverse.call(d);
     }
-    var ab=ctx.createBuffer(2,n,sr);
-    ab.getChannelData(0).set(seg[0]);ab.getChannelData(1).set(seg[1]);
+    var my=++playToken,pre=PRE[st.room];
+    if(!pre){output(seg);return}
+    /* Omvendt rum: vend klippet, læg rummet på, og vend resultatet tilbage */
+    var OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    var tailN=Math.floor(2.8*sr),off=new OC(2,n+tailN,sr),ob=off.createBuffer(2,n,sr);
+    for(c=0;c<2;c++){Array.prototype.reverse.call(seg[c]);ob.getChannelData(c).set(seg[c])}
+    var os=off.createBufferSource();os.buffer=ob;
+    roomChain(off,os,off.destination,pre);os.start(0);
+    $('status').textContent='Regner …';
+    off.oncomplete=function(e){
+      if(my!==playToken)return;
+      var r=e.renderedBuffer,res=[],peak=0,j;
+      for(var ch=0;ch<2;ch++){
+        var x=new Float32Array(r.getChannelData(ch));Array.prototype.reverse.call(x);res.push(x);
+        for(j=0;j<x.length;j++){var a=x[j]<0?-x[j]:x[j];if(a>peak)peak=a}
+      }
+      if(peak>0.95){for(ch=0;ch<2;ch++)for(j=0;j<res[ch].length;j++)res[ch][j]*=0.95/peak}
+      output(res);
+    };
+    off.startRendering();
+    return;
+
+    function output(seg){
+    var m=seg[0].length,ab=ctx.createBuffer(2,m,sr);
+    for(var q=0;q<2;q++){
+      if(st.rev)Array.prototype.reverse.call(seg[q]);
+      ab.getChannelData(q).set(seg[q]);
+    }
 
     var raw=ctx.createBufferSource();raw.buffer=ab;raw.playbackRate.value=st.rate;
     bus=ctx.createGain();bus.connect(ctx.destination);
@@ -308,23 +329,15 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
         raw.addEventListener('ended',function(){try{lfo.stop()}catch(e){}});
       }
     }
-    if(st.room!=='cave')s.connect(bus);
-    if(st.room==='echo'){
-      var dl=ctx.createDelay(1),fb=ctx.createGain(),wet=ctx.createGain();
-      dl.delayTime.value=0.27;fb.gain.value=0.5;wet.gain.value=0.6;
-      s.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(bus);tail=2.5;
-    }
-    if(st.room==='hall'||st.room==='cave'){
-      var cv=ctx.createConvolver(),w=ctx.createGain();
-      cv.buffer=hall();w.gain.value=st.room==='cave'?0.35:0.22;
-      s.connect(cv);cv.connect(w);w.connect(bus);tail=2.8;
-    }
+    if(st.room==='echo'||st.room==='hall'||st.room==='cave'){roomChain(ctx,s,bus,st.room);tail=2.8}
+    else s.connect(bus);
     src=raw;var myBus=bus;
     raw.start(0);
     $('status').textContent='Spiller …';
     raw.onended=function(){
       setTimeout(function(){if(bus===myBus){$('status').textContent='';}},tail*1000);
     };
+    }
   });
 })();
 </script>
