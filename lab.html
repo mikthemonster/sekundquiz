@@ -236,6 +236,12 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
     });
     return out;
   }
+  function level(seg){
+    var sum=0,n=seg[0].length,i;
+    for(i=0;i<n;i++)sum+=seg[0][i]*seg[0][i]+seg[1][i]*seg[1][i];
+    var rms=Math.sqrt(sum/(2*n||1));
+    return rms<0.0005?0:Math.min(6,0.12/rms);
+  }
   var CRUSH={'1':[8,11025],'2':[5,6000],'3':[3,3000]};
   function crush(d,sr){
     var cfg=CRUSH[st.crush];if(!cfg)return;
@@ -269,8 +275,13 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
     var n=Math.floor(Math.min(st.len*st.rate,28)*sr);
     var seg=segment(slots.A,n),c,i;
     if(slots.B){
-      var b=segment(slots.B,n);
-      for(c=0;c<2;c++)for(i=0;i<n;i++)seg[c][i]=(seg[c][i]+b[c][i])*0.65;
+      /* Begge klip bringes til samme lydstyrke (RMS), før de lægges sammen */
+      var b=segment(slots.B,n),ga=level(seg),gb=level(b),peak=0;
+      for(c=0;c<2;c++)for(i=0;i<n;i++){
+        var v=seg[c][i]*ga+b[c][i]*gb;seg[c][i]=v;
+        if(v>peak)peak=v;else if(-v>peak)peak=-v;
+      }
+      if(peak>0.95){var k=0.95/peak;for(c=0;c<2;c++)for(i=0;i<n;i++)seg[c][i]*=k}
     }
     var edge=Math.floor(0.012*sr);
     for(c=0;c<2;c++){
