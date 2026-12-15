@@ -275,7 +275,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     precave:{name:'Kun genklang',desc:'I hører kun genklangen, der svulmer op. Selve lyden kommer aldrig.'},
     phones:{name:'Datterens walkman',desc:'Emo-teenagedatteren sidder ved siden af med sin walkman. I hører kun det, der siver ud af høretelefonerne.'}
   };
-  var THEME_ORDER=['plain','wall','water','speed','chop','rev','mash','preecho','precave','phones','mix'];
+  var THEME_ORDER=['plain','mix','wall','water','speed','chop','rev','mash','preecho','precave','phones'];
   /* de benspænd, der kan trækkes tilfældigt: ikke Opvarmning, ikke Blandet, og To på én gang kun for hele runder */
   var RANDOM_ROUND=THEME_ORDER.filter(function(k){return k!=='plain'&&k!=='mix'});
   var RANDOM_SONG=RANDOM_ROUND.filter(function(k){return k!=='mash'});
@@ -404,7 +404,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       var lab=el('label','small muted','Benspænd');lab.htmlFor='make-theme-'+i;p.appendChild(lab);
       var sel=el('select');sel.id='make-theme-'+i;
       var o=el('option',null,'Ét tilfældigt benspænd for hele runden');o.value='random';sel.appendChild(o);
-      THEME_ORDER.forEach(function(k){var x=el('option',null,THEMES[k].name);x.value=k;sel.appendChild(x)});
+      /* Blandet står lige efter det tilfældige valg, derefter resten */
+      ['mix'].concat(THEME_ORDER.filter(function(k){return k!=='mix'})).forEach(function(k){var x=el('option',null,THEMES[k].name);x.value=k;sel.appendChild(x)});
       sel.value=r.theme;
       sel.addEventListener('change',function(){r.theme=sel.value});
       p.appendChild(sel);
