@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sekundquiz lydlab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Samme verden som quizzen: grangrøn bund, bærrød handling, messing til det valgte. Én kolonne. */
+  --bg:#0f1f1a;
+  --panel:#18302a;
+  --line:#2b4a41;
+  --text:#f1efe6;
+  --muted:#9fb5ab;
+  --accent:#e0453a;
+  --brass:#e6c36a;
+  --display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:17px;line-height:1.45;-webkit-text-size-adjust:100%}
+main{max-width:520px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--display);font-weight:800;font-size:34px;line-height:1.05;margin:0}
+h2{font-family:var(--display);font-weight:600;font-size:20px;margin:0}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:15px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.stack{display:flex;flex-direction:column;gap:8px}
+button{font:inherit;font-weight:700;color:var(--text);background:transparent;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;min-height:48px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.big{font-size:21px;min-height:68px}
+.on{background:var(--brass);border-color:var(--brass);color:#1a1606}
+input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:12px;width:100%;min-width:0}
+input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
+.line{display:flex;gap:8px;align-items:center}
+.line>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.line input{flex:1}
+.line button{flex:none}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opts button{flex:1 1 90px;font-weight:600}
+.lab{display:flex;justify-content:space-between;gap:12px}
+.lab b{font-variant-numeric:tabular-nums;color:var(--brass)}
+.status{min-height:1.45em}
+.sticky{position:sticky;bottom:12px;display:flex;gap:8px}
+.sticky button{flex:1;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.sticky #stop{flex:none;background:var(--panel)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Lydlab</h1>
+    <p class="muted">Prøv lydeffekterne til Sekundquiz, før de kommer med i quizzen.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Sange</h2>
+    <form id="searchform" class="line">
+      <input id="q" type="text" placeholder="Kunstner eller titel" autocomplete="off" enterkeyhint="search" aria-label="Søg efter sang">
+      <button type="submit" class="primary">Søg</button>
+    </form>
+    <div id="results" class="stack small"></div>
+    <div class="line"><span><span class="muted small">Sang A</span><br><span id="nameA">Ingen valgt</span></span></div>
+    <div class="line"><span><span class="muted small">Sang B (kun til to sange oven i hinanden)</span><br><span id="nameB">Ingen valgt</span></span><button id="clearB" type="button" hidden>Fjern</button></div>
+    <p class="status small muted" id="status" role="status"></p>
+  </div>
+
+  <div class="panel">
+    <h2>Klip</h2>
+    <div class="lab"><label for="len">Længde</label><b id="lenv">3 sek.</b></div>
+    <input id="len" type="range" min="1" max="10" step="1" value="3">
+    <div class="opts">
+      <button id="newstart" type="button">Nyt startsted</button>
+      <button id="rev" type="button" aria-pressed="false">Baglæns</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Hastighed</h2>
+    <div class="opts" id="rate">
+      <button type="button" data-v="0.5">Halv</button>
+      <button type="button" data-v="0.75">Langsom</button>
+      <button type="button" data-v="1" class="on">Normal</button>
+      <button type="button" data-v="1.5">Hurtig</button>
+      <button type="button" data-v="2">Dobbelt</button>
+    </div>
+    <p class="small muted">Tonehøjden følger med hastigheden.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Knust lyd</h2>
+    <div class="opts" id="crush">
+      <button type="button" data-v="off" class="on">Fra</button>
+      <button type="button" data-v="1">Let</button>
+      <button type="button" data-v="2">Spillekonsol</button>
+      <button type="button" data-v="3">Smadret</button>
+    </div>
+    <p class="small muted">Let er 8 bit ved 11 kHz. Spillekonsol er 5 bit ved 6 kHz. Smadret er 3 bit ved 3 kHz.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Rum</h2>
+    <div class="opts" id="room">
+      <button type="button" data-v="off" class="on">Fra</button>
+      <button type="button" data-v="echo">Ekko</button>
+      <button type="button" data-v="hall">Rumklang</button>
+      <button type="button" data-v="cave">Kun rummet</button>
+    </div>
+    <p class="small muted">Kun rummet spiller klangen uden den direkte lyd, som musik fra den anden ende af en svømmehal.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Dæmpning</h2>
+    <div class="opts" id="damp">
+      <button type="button" data-v="off" class="on">Fra</button>
+      <button type="button" data-v="water">Under vandet</button>
+      <button type="button" data-v="wall">Naboens fest</button>
+    </div>
+    <p class="small muted">Under vandet er dump og gyngende. Naboens fest er kun bassen gennem væggen.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Hakket</h2>
+    <div class="opts" id="chop">
+      <button type="button" data-v="off" class="on">Fra</button>
+      <button type="button" data-v="random">Tilfældig rækkefølge</button>
+      <button type="button" data-v="song">Sangens rækkefølge</button>
+    </div>
+    <div class="lab"><label for="piece">Længde pr. bid</label><b id="piecev">200 ms</b></div>
+    <input id="piece" type="range" min="50" max="600" step="50" value="200">
+    <div class="opts"><button id="newchop" type="button">Nye bidder</button></div>
+    <p class="small muted">Klippet sættes sammen af korte bidder fra tilfældige steder i de 30 sekunder. Et længere klip får flere bidder og beholder dem, det havde.</p>
+  </div>
+
+  <div class="sticky">
+    <button id="play" type="button" class="primary big" disabled>Spil</button>
+    <button id="stop" type="button" class="big">Stop</button>
+  </div>
+</main>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+  var ctx=null,slots={A:null,B:null},src=null,bus=null,hallIR=null;
+  var st={len:3,rate:1,crush:'off',room:'off',chop:'off',damp:'off',piece:200,rev:false};
+
+  function audio(){
+    if(!ctx){
+      var AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
+      try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    }
+    if(ctx.state==='suspended')ctx.resume();
+    return ctx;
+  }
+  function randoms(){var a=[];for(var i=0;i<300;i++)a.push(Math.random());return a}
+
+  /* ---------- vælg sange ---------- */
+  $('searchform').addEventListener('submit',function(e){
+    e.preventDefault();audio();
+    var q=$('q').value.trim(),box=$('results');if(!q)return;
+    box.textContent='Søger …';
+    fetch('https://itunes.apple.com/search?entity=song&limit=6&country=dk&term='+encodeURIComponent(q))
+    .then(function(r){return r.json()}).then(function(d){
+      box.textContent='';
+      var hits=(d.results||[]).filter(function(x){return x.previewUrl});
+      if(!hits.length){box.textContent='Ingen sange fundet. Prøv andre søgeord.';return}
+      hits.forEach(function(x){
+        var name=x.artistName+' - '+x.trackName;
+        var r=el('div','line');r.appendChild(el('span',null,name));
+        ['A','B'].forEach(function(k){
+          var b=el('button',null,k);b.type='button';b.setAttribute('aria-label','Brug '+name+' som sang '+k);
+          b.addEventListener('click',function(){loadSlot(k,name,x.previewUrl);box.textContent='';$('q').value=''});
+          r.appendChild(b);
+        });
+        box.appendChild(r);
+      });
+    }).catch(function(){box.textContent='Søgningen fejlede. Tjek at du er på nettet, og prøv igen.'});
+  });
+  function loadSlot(k,name,url){
+    audio();
+    $('name'+k).textContent=name;$('status').textContent='Henter sang '+k+' …';
+    fetch(url).then(function(r){return r.arrayBuffer()}).then(function(ab){
+      return new Promise(function(res,rej){ctx.decodeAudioData(ab,res,rej)});
+    }).then(function(b){
+      slots[k]={buf:b,start:Math.random(),chop:randoms()};
+      $('status').textContent='';
+      if(k==='B')$('clearB').hidden=false;
+      $('play').disabled=!slots.A;
+    }).catch(function(){$('status').textContent='Sang '+k+' kunne ikke hentes. Prøv en anden.';$('name'+k).textContent='Ingen valgt'});
+  }
+  $('clearB').addEventListener('click',function(){slots.B=null;$('nameB').textContent='Ingen valgt';this.hidden=true});
+
+  /* ---------- valg ---------- */
+  ['rate','crush','room','chop','damp'].forEach(function(id){
+    $(id).addEventListener('click',function(e){
+      var b=e.target.closest('button');if(!b)return;
+      st[id]=id==='rate'?parseFloat(b.dataset.v):b.dataset.v;
+      Array.prototype.forEach.call(this.children,function(c){c.classList.toggle('on',c===b)});
+    });
+  });
+  $('len').addEventListener('input',function(){st.len=+this.value;$('lenv').textContent=st.len+' sek.'});
+  $('piece').addEventListener('input',function(){st.piece=+this.value;$('piecev').textContent=st.piece+' ms'});
+  $('rev').addEventListener('click',function(){st.rev=!st.rev;this.classList.toggle('on',st.rev);this.setAttribute('aria-pressed',String(st.rev))});
+  $('newstart').addEventListener('click',function(){['A','B'].forEach(function(k){if(slots[k])slots[k].start=Math.random()})});
+  $('newchop').addEventListener('click',function(){['A','B'].forEach(function(k){if(slots[k])slots[k].chop=randoms()})});
+
+  /* ---------- byg klippet som rå lyddata ---------- */
+  function chan(buf,c){return buf.getChannelData(Math.min(c,buf.numberOfChannels-1))}
+  function segment(slot,n){
+    var buf=slot.buf,sr=buf.sampleRate,out=[new Float32Array(n),new Float32Array(n)],c,i;
+    if(st.chop==='off'){
+      var s0=Math.floor(slot.start*Math.max(0,buf.length-n));
+      for(c=0;c<2;c++)out[c].set(chan(buf,c).subarray(s0,s0+n));
+      return out;
+    }
+    var pn=Math.max(64,Math.floor(st.piece/1000*sr)),count=Math.ceil(n/pn),fade=Math.min(Math.floor(pn/4),Math.floor(0.004*sr));
+    var pos=slot.chop.slice(0,count);
+    if(st.chop==='song')pos.sort(function(a,b){return a-b});
+    pos.forEach(function(p,k){
+      var from=Math.floor(p*(buf.length-pn)),to=k*pn,m=Math.min(pn,n-to);
+      for(c=0;c<2;c++){
+        var d=chan(buf,c),o=out[c];
+        for(i=0;i<m;i++){
+          var g=i<fade?i/fade:(i>pn-fade?(pn-i)/fade:1);
+          o[to+i]=d[from+i]*g;
+        }
+      }
+    });
+    return out;
+  }
+  var CRUSH={'1':[8,11025],'2':[5,6000],'3':[3,3000]};
+  function crush(d,sr){
+    var cfg=CRUSH[st.crush];if(!cfg)return;
+    var half=Math.pow(2,cfg[0])/2,step=Math.max(1,Math.round(sr/cfg[1])),hold=0;
+    for(var i=0;i<d.length;i++){
+      if(i%step===0)hold=Math.round(d[i]*half)/half;
+      d[i]=hold;
+    }
+  }
+  function hall(){
+    if(hallIR)return hallIR;
+    var sr=ctx.sampleRate,n=Math.floor(sr*2.8);hallIR=ctx.createBuffer(2,n,sr);
+    for(var c=0;c<2;c++){
+      var d=hallIR.getChannelData(c);
+      for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+    }
+    return hallIR;
+  }
+
+  function stop(){
+    if(src){try{src.onended=null;src.stop()}catch(e){}src=null}
+    if(bus){try{bus.disconnect()}catch(e){}bus=null}
+    $('status').textContent='';
+  }
+  $('stop').addEventListener('click',stop);
+
+  $('play').addEventListener('click',function(){
+    if(!slots.A)return;
+    audio();stop();
+    var sr=ctx.sampleRate;
+    var n=Math.floor(Math.min(st.len*st.rate,28)*sr);
+    var seg=segment(slots.A,n),c,i;
+    if(slots.B){
+      var b=segment(slots.B,n);
+      for(c=0;c<2;c++)for(i=0;i<n;i++)seg[c][i]=(seg[c][i]+b[c][i])*0.65;
+    }
+    var edge=Math.floor(0.012*sr);
+    for(c=0;c<2;c++){
+      var d=seg[c];
+      for(i=0;i<edge&&i<n;i++){d[i]*=i/edge;d[n-1-i]*=i/edge}
+      crush(d,sr);
+      if(st.rev)Array.prototype.reverse.call(d);
+    }
+    var ab=ctx.createBuffer(2,n,sr);
+    ab.getChannelData(0).set(seg[0]);ab.getChannelData(1).set(seg[1]);
+
+    var raw=ctx.createBufferSource();raw.buffer=ab;raw.playbackRate.value=st.rate;
+    bus=ctx.createGain();bus.connect(ctx.destination);
+    var tail=0,s=raw;
+    if(st.damp!=='off'){
+      var water=st.damp==='water',f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter(),up=ctx.createGain();
+      f1.type=f2.type='lowpass';f1.frequency.value=f2.frequency.value=water?420:140;
+      f1.Q.value=water?4:0.7;f2.Q.value=0.7;up.gain.value=water?1.4:3;
+      raw.connect(f1);f1.connect(f2);f2.connect(up);s=up;
+      if(water){
+        var lfo=ctx.createOscillator(),depth=ctx.createGain();
+        lfo.frequency.value=0.8;depth.gain.value=170;
+        lfo.connect(depth);depth.connect(f1.frequency);lfo.start();
+        raw.addEventListener('ended',function(){try{lfo.stop()}catch(e){}});
+      }
+    }
+    if(st.room!=='cave')s.connect(bus);
+    if(st.room==='echo'){
+      var dl=ctx.createDelay(1),fb=ctx.createGain(),wet=ctx.createGain();
+      dl.delayTime.value=0.27;fb.gain.value=0.5;wet.gain.value=0.6;
+      s.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(bus);tail=2.5;
+    }
+    if(st.room==='hall'||st.room==='cave'){
+      var cv=ctx.createConvolver(),w=ctx.createGain();
+      cv.buffer=hall();w.gain.value=st.room==='cave'?0.35:0.22;
+      s.connect(cv);cv.connect(w);w.connect(bus);tail=2.8;
+    }
+    src=raw;var myBus=bus;
+    raw.start(0);
+    $('status').textContent='Spiller …';
+    raw.onended=function(){
+      setTimeout(function(){if(bus===myBus){$('status').textContent='';}},tail*1000);
+    };
+  });
+})();
+</script>
+</body>
+</html>
