@@ -198,10 +198,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 
   <div class="panel">
     <p class="answer" id="answer" hidden></p>
-    <div class="row">
-      <button id="reveal" type="button">Vis svaret</button>
-      <button id="whole" type="button" hidden>Spil uden benspænd</button>
-    </div>
+    <button id="reveal" type="button">Vis svaret</button>
   </div>
 
   <div class="panel">
@@ -210,6 +207,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     <p class="small muted" id="jokerhelp">Joker: holdet hører klippet uden benspænd, men får kun halve point for sangen. Én joker pr. hold.</p>
   </div>
 
+  <button id="whole" type="button">Vis svaret og spil hele sangen</button>
   <button id="next" type="button" class="big">Næste sang</button>
   <button id="quit" type="button" class="back">Stop quizzen</button>
 </section>
@@ -561,12 +559,11 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 
   function newSong(){
     stop();L=1;step.halved={};step.given={};step.plain=false;step.tracks=null;
-    $('answer').hidden=true;$('whole').hidden=true;$('reveal').hidden=false;
+    $('answer').hidden=true;$('reveal').hidden=false;
     $('roundlabel').textContent=showRounds?'Runde '+(step.r+1)+' · '+THEMES[theme()].name+(rounds[step.r].double?' · dobbelt point':''):'';
     $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1);
     $('songof').textContent=(idx+1)+' af '+steps.length;
-    step.nextLabel=idx===steps.length-1?'Afslut quizzen':(steps[idx+1].r!==step.r&&showRounds?'Næste runde':'Næste sang');
-    $('next').textContent='Fortsæt: spil hele sangen';
+    $('next').textContent=idx===steps.length-1?'Afslut quizzen':(steps[idx+1].r!==step.r&&showRounds?'Næste runde':'Næste sang');
     drawLen();
     var my=++loadToken,st=step;
     $('play').disabled=true;$('more').disabled=true;
@@ -593,7 +590,6 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     }).catch(function(){
       if(my!==loadToken)return;
       $('status').textContent='Sangen kunne ikke hentes. Tjek at telefonen er på nettet, eller gå videre.';
-      $('next').textContent=st.nextLabel;
     });
   }
 
@@ -730,30 +726,24 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     }
   }
 
-  $('play').addEventListener('click',function(){playClip(L,step.plain)});
-  $('more').addEventListener('click',function(){L+=1;drawLen();playClip(L,step.plain)});
+  $('play').addEventListener('click',function(){step.wholeOn=false;playClip(L,step.plain)});
+  $('more').addEventListener('click',function(){step.wholeOn=false;L+=1;drawLen();playClip(L,step.plain)});
   function reveal(){
     $('answer').textContent=step.songs.map(function(f){return f.artist+' - '+f.title}).join('  +  ');
     $('answer').hidden=false;
-    $('reveal').hidden=true;$('whole').hidden=false;
+    $('reveal').hidden=true;
   }
   $('reveal').addEventListener('click',reveal);
   $('whole').addEventListener('click',function(){
-    if(src){stop();$('status').textContent='';return}
-    playClip(0,true,true);
+    if(!step.tracks)return;
+    if(step.wholeOn&&src){stop();step.wholeOn=false;$('status').textContent='';return}
+    reveal();step.wholeOn=true;playClip(0,true,true);
   });
   function finish(){
     stop();loadToken++;
     drawTeams($('final'),false);show('end');
   }
   $('next').addEventListener('click',function(){
-    /* Første tryk afslører svaret og spiller sangen normalt. Andet tryk går videre. */
-    if(!step.outro&&step.tracks){
-      step.outro=true;reveal();playClip(0,true,true);
-      this.textContent=step.nextLabel;
-      $('status').textContent='Spiller sangen …';
-      return;
-    }
     stop();idx+=1;
     if(idx>=steps.length)finish();else enter();
   });
