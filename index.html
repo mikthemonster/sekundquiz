@@ -699,7 +699,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   var PLAYHELP={
     free:'Alle hold gætter på samme sang. Det hold, der først råber det rigtige svar, får pointene.',
     round:'Alle hører samme sang, men holdene skiftes til at svare. Holdet med turen må gætte, passe eller bede om 1 sek. mere. Ved forkert svar eller pas går turen videre. Næste sang starter hos det næste hold.',
-    own:'Hver sang tilhører ét hold. De bestemmer selv, hvor langt klippet skal være, og har ét gæt. Svarer de forkert, må de andre hold stjæle sangen til halve point.'
+    own:'Hver sang tilhører ét hold. De bestemmer selv, hvor langt klippet skal være, og har ét gæt. Svarer de forkert, må de andre hold stjæle sangen til halve point. Går antallet af sange ikke op i antallet af hold, springes de sidste sange over, så alle får lige mange.'
   };
   $('playhelp').textContent=PLAYHELP.free;
   function drawPick(){
@@ -795,6 +795,12 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
         });
       }
     });
+    /* Hver sin sang: spring de sidste sange over, så alle hold får lige mange */
+    var tn=teams.length,keep=steps.length-steps.length%tn;
+    if(opts.playmode==='own'&&tn>1&&keep>0&&keep<steps.length){
+      steps.length=keep;
+      rounds.length=steps[keep-1].r+1;
+    }
   }
 
   $('start').addEventListener('click',function(){
