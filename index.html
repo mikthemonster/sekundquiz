@@ -71,6 +71,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 .turnbox .who{font-family:var(--display);font-weight:800;font-size:22px;overflow-wrap:anywhere}
 .turnbox .row{display:flex;gap:8px;flex-wrap:wrap}
 .turnbox .row button{flex:1}
+.turnbox .hint{font-weight:700;color:var(--brass)}
 .team .n{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
 .team .no{color:var(--muted);font-variant-numeric:tabular-nums;min-width:22px;font-size:15px}
 .team .s{font-family:var(--display);font-weight:800;font-size:26px;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
@@ -807,7 +808,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       r.appendChild(el('span','n',tm.name||'Hold'));
       if(withButtons){
         var half=step.halved[i],give=half?Math.ceil(worth()/2):worth();
-        if(canJoker&&(!turns||mine)){
+        if(canJoker&&!turns){
           var j=el('button',half?'on':null,'Joker');j.type='button';j.disabled=!!tm.joker;
           j.setAttribute('aria-label','Brug jokeren for '+tm.name);
           j.addEventListener('click',function(){tm.joker=true;step.halved[i]=true;step.plain=true;saveTeams();drawLen()});
@@ -830,8 +831,9 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       r.appendChild(el('span','s',tm.score));target.appendChild(r);
     });
     if(withButtons){
-      $('jokerhelp').hidden=!canJoker;
-      $('jokerhelp').textContent='Joker: '+(turns?'holdet med turen':'holdet')+' hører klippet uden benspænd, men får kun halve point for sangen. Én joker pr. hold.';
+      $('jokerhelp').hidden=!turns&&!canJoker;
+      $('jokerhelp').textContent=turns?'Butik: holdet med turen kan købe for sine point. Prisen betales, uanset om svaret er rigtigt, og man kan ikke købe for mere, end man har. En joker fjerner benspændet for holdets eget forsøg.'
+        :'Joker: holdet hører klippet uden benspænd, men får kun halve point for sangen. Én joker pr. hold.';
     }
   }
 
@@ -874,6 +876,33 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     btn(row,'Forkert',null,function(){onward('svarede forkert')});
     if(!own)btn(row,'Pas',null,function(){onward('passede')});
     box.appendChild(row);
+    /* butikken: joker og hints, betalt med holdets point */
+    if(step.songs.length>1)return;
+    var song=step.songs[0],tr=step.tracks&&step.tracks[0];
+    var title=String(song.title||'').replace(/\s*[\(\[][^\)\]]*[\)\]]/g,'').split(' - ')[0].trim();
+    var first=(String(song.artist||'').match(/[0-9A-Za-zÀ-ÿ]/)||[''])[0].toUpperCase();
+    var words=title?title.split(/\s+/).length:0;
+    var goods=[];
+    if(theme()!=='plain')goods.push({key:'joker',label:'Joker',price:10,off:step.plain});
+    goods.push({key:'year',label:'Årstal',price:5,off:!tr||!tr.year,text:'Sangen udkom i '+(tr&&tr.year)+'.'});
+    goods.push({key:'letter',label:'Første bogstav',price:5,off:!first,text:'Kunstnerens navn begynder med '+first+'.'});
+    goods.push({key:'words',label:'Antal ord',price:5,off:!words,text:'Titlen har '+words+(words===1?' ord.':' ord.')});
+    Object.keys(step.hints).forEach(function(k){box.appendChild(el('p','hint',step.hints[k]))});
+    box.appendChild(el('p','small muted','Butik for '+tm.name+' ('+tm.score+' point)'));
+    var shop=el('div','row');
+    goods.forEach(function(g){
+      var b=el('button',null,g.label+' −'+g.price);b.type='button';
+      b.disabled=!!g.off||!!step.hints[g.key]||tm.score<g.price;
+      b.setAttribute('aria-label','Køb '+g.label+' for '+g.price+' point til '+tm.name);
+      b.addEventListener('click',function(){
+        stop();if(step.tracks)$('status').textContent='';
+        tm.score-=g.price;
+        if(g.key==='joker')step.plain=true;else step.hints[g.key]=g.text;
+        redraw();
+      });
+      shop.appendChild(b);
+    });
+    box.appendChild(shop);
   }
 
   function variantText(){
@@ -896,7 +925,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 
   function newSong(){
     stop();L=1;step.halved={};step.given={};step.plain=false;step.tracks=null;
-    step.turn=idx%teams.length;step.phase='turn';step.last='';step.msg='';
+    step.turn=idx%teams.length;step.phase='turn';step.last='';step.msg='';step.hints={};
     $('answer').hidden=true;$('reveal').hidden=false;
     $('roundlabel').textContent=showRounds?'Runde '+(step.r+1)+' · '+THEMES[rounds[step.r].theme].name+(rounds[step.r].double?' · dobbelt point':''):'';
     $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1)+' af '+steps.length;
@@ -910,10 +939,12 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     $('play').disabled=true;$('more').disabled=true;
     $('status').textContent='Henter …';
     Promise.all(st.songs.map(function(f){
+      var year='';
       return fetch('https://itunes.apple.com/lookup?country=dk&id='+encodeURIComponent(f.id))
       .then(function(r){return r.json()}).then(function(d){
         var u=d.results&&d.results[0]&&d.results[0].previewUrl;
         if(!u)throw new Error('no preview');
+        year=String(d.results[0].releaseDate||'').slice(0,4);
         return fetch(u);
       }).then(function(r){return r.arrayBuffer()}).then(function(ab){
         return new Promise(function(res,rej){ctx.decodeAudioData(ab,res,rej)});
@@ -921,11 +952,12 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
         var ch=[];for(var i=0;i<300;i++)ch.push(Math.random());
         /* plads til det længste klip: 10 sek. i dobbelt fart */
         var room=Math.max(0,b.duration-21);
-        return {buf:b,start:opts.startmode==='begin'?0:Math.random()*room,chop:ch};
+        return {buf:b,start:opts.startmode==='begin'?0:Math.random()*room,chop:ch,year:year};
       });
     })).then(function(tr){
       if(my!==loadToken)return;
       st.tracks=tr;
+      drawTeams($('teams'),true);
       $('status').textContent='';
       $('play').disabled=false;$('more').disabled=false;
     }).catch(function(){
