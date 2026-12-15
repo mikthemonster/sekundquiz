@@ -271,10 +271,14 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     rev:{name:'Baglæns',desc:'Alt spilles baglæns.'},
     mash:{name:'To på én gang',desc:'To sange spilles oven i hinanden. Der er point for hver sang, I gætter.'},
     preecho:{name:'Omvendt ekko',desc:'Ekkoet kommer før lyden i stedet for efter.'},
+    mix:{name:'Blandet',desc:'Benspændet skifter fra sang til sang. Det står på skærmen, hvilket der gælder for hver sang.'},
     precave:{name:'Kun genklang',desc:'I hører kun genklangen, der svulmer op. Selve lyden kommer aldrig.'},
     phones:{name:'Datterens walkman',desc:'Emo-teenagedatteren sidder ved siden af med sin walkman. I hører kun det, der siver ud af høretelefonerne.'}
   };
-  var THEME_ORDER=['plain','wall','water','speed','chop','rev','mash','preecho','precave','phones'];
+  var THEME_ORDER=['plain','wall','water','speed','chop','rev','mash','preecho','precave','phones','mix'];
+  /* de benspænd, der kan trækkes tilfældigt: ikke Opvarmning, ikke Blandet, og To på én gang kun for hele runder */
+  var RANDOM_ROUND=THEME_ORDER.filter(function(k){return k!=='plain'&&k!=='mix'});
+  var RANDOM_SONG=RANDOM_ROUND.filter(function(k){return k!=='mash'});
 
   /* ---------- data ---------- */
   /* En liste er en ordnet række af sange {id,artist,title} og rundemærker {round:1,theme,double}. */
@@ -399,7 +403,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       p.appendChild(el('h2',null,'Runde '+(i+1)));
       var lab=el('label','small muted','Benspænd');lab.htmlFor='make-theme-'+i;p.appendChild(lab);
       var sel=el('select');sel.id='make-theme-'+i;
-      var o=el('option',null,'Tilfældigt benspænd');o.value='random';sel.appendChild(o);
+      var o=el('option',null,'Ét tilfældigt benspænd for hele runden');o.value='random';sel.appendChild(o);
       THEME_ORDER.forEach(function(k){var x=el('option',null,THEMES[k].name);x.value=k;sel.appendChild(x)});
       sel.value=r.theme;
       sel.addEventListener('change',function(){r.theme=sel.value});
@@ -448,7 +452,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       });
       if(t==='random'){
         /* helst et benspænd, quizzen ikke har i forvejen */
-        var all=THEME_ORDER.filter(function(k){return k!=='plain'});
+        var all=RANDOM_ROUND;
         var free=all.filter(function(k){return !usedThemes[k]});
         if(!free.length)free=all;
         t=free[Math.floor(Math.random()*free.length)];
@@ -644,7 +648,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   var rounds=[],steps=[],idx=0,L=1,step=null,showRounds=false;
   var ctx=null,src=null,bus=null,hallIR=null,loadToken=0,playToken=0;
   var POINTS=[20,15,12,10,8,6,5,4,3,2];
-  function theme(){return rounds[step.r].theme}
+  /* benspændet for den aktuelle sang; i en Blandet-runde har hver sang sit eget */
+  function theme(){return step.theme||rounds[step.r].theme}
   function worth(){return (POINTS[L-1]||1)*(rounds[step.r].double?2:1)}
 
   function buildQuiz(){
@@ -663,7 +668,16 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
         for(var i=0;i<s.length;i+=2)steps.push({r:ri,n:n++,songs:s.slice(i,i+2)});
       }else{
         if(opts.ordermode==='shuffle')shuffle(s);
-        s.forEach(function(x){steps.push({r:ri,n:n++,songs:[x]})});
+        var bag=[];
+        s.forEach(function(x){
+          var st={r:ri,n:n++,songs:[x]};
+          if(gr.theme==='mix'){
+            /* træk uden gentagelser, til alle benspænd har været brugt, og start så forfra */
+            if(!bag.length){bag=RANDOM_SONG.slice();shuffle(bag)}
+            st.theme=bag.pop();
+          }
+          steps.push(st);
+        });
       }
     });
   }
@@ -742,7 +756,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   function newSong(){
     stop();L=1;step.halved={};step.given={};step.plain=false;step.tracks=null;
     $('answer').hidden=true;$('reveal').hidden=false;
-    $('roundlabel').textContent=showRounds?'Runde '+(step.r+1)+' · '+THEMES[theme()].name+(rounds[step.r].double?' · dobbelt point':''):'';
+    $('roundlabel').textContent=showRounds?'Runde '+(step.r+1)+' · '+THEMES[rounds[step.r].theme].name+(rounds[step.r].double?' · dobbelt point':''):'';
     $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1);
     $('songof').textContent=(idx+1)+' af '+steps.length;
     /* Knappen nederst: første tryk viser svaret og spiller sangen, andet tryk går videre */
