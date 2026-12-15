@@ -115,8 +115,9 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
       <button type="button" data-v="off" class="on">Fra</button>
       <button type="button" data-v="water">Under vandet</button>
       <button type="button" data-v="wall">Naboens fest</button>
+      <button type="button" data-v="phones">Datterens walkman</button>
     </div>
-    <p class="small muted">Under vandet er dump og gyngende. Naboens fest er kun bassen gennem væggen.</p>
+    <p class="small muted">Under vandet er dump og gyngende. Naboens fest er kun bassen gennem væggen. Datterens walkman er det, der siver ud af høretelefonerne.</p>
   </div>
 
   <div class="panel">
@@ -258,6 +259,28 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
     return hallIR;
   }
 
+  /* Lyden der siver ud af et par walkman-høretelefoner: tynd diskant, let forvrænget, båndsus og ujævnt bånd */
+  function phonesChain(raw,bus){
+    var h1=ctx.createBiquadFilter(),h2=ctx.createBiquadFilter(),pk=ctx.createBiquadFilter();
+    var drive=ctx.createGain(),ws=ctx.createWaveShaper(),outg=ctx.createGain(),i;
+    h1.type=h2.type='highpass';h1.frequency.value=h2.frequency.value=2200;
+    h1.channelCount=1;h1.channelCountMode='explicit';
+    pk.type='peaking';pk.frequency.value=3800;pk.Q.value=1.2;pk.gain.value=9;
+    var curve=new Float32Array(1024);
+    for(i=0;i<1024;i++){var x=i/511.5-1;curve[i]=Math.tanh(3*x)}
+    ws.curve=curve;drive.gain.value=5;outg.gain.value=0.45;
+    raw.connect(h1);h1.connect(h2);h2.connect(pk);pk.connect(drive);drive.connect(ws);ws.connect(outg);
+    var lfo=ctx.createOscillator(),depth=ctx.createGain();
+    lfo.frequency.value=4.5;depth.gain.value=0.004;
+    lfo.connect(depth);depth.connect(raw.playbackRate);lfo.start();
+    var sr=ctx.sampleRate,nb=ctx.createBuffer(1,sr,sr),nd=nb.getChannelData(0);
+    for(i=0;i<sr;i++)nd[i]=Math.random()*2-1;
+    var hiss=ctx.createBufferSource(),hf=ctx.createBiquadFilter(),hg=ctx.createGain();
+    hiss.buffer=nb;hiss.loop=true;hf.type='highpass';hf.frequency.value=3000;hg.gain.value=0.012;
+    hiss.connect(hf);hf.connect(hg);hg.connect(bus);hiss.start();
+    raw.addEventListener('ended',function(){try{lfo.stop();hiss.stop()}catch(e){}});
+    return outg;
+  }
   function stop(){
     if(src){try{src.onended=null;src.stop()}catch(e){}src=null}
     if(bus){try{bus.disconnect()}catch(e){}bus=null}
@@ -317,7 +340,8 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
     var raw=ctx.createBufferSource();raw.buffer=ab;raw.playbackRate.value=st.rate;
     bus=ctx.createGain();bus.connect(ctx.destination);
     var tail=0,s=raw;
-    if(st.damp!=='off'){
+    if(st.damp==='phones'){s=phonesChain(raw,bus)}
+    else if(st.damp!=='off'){
       var water=st.damp==='water',f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter(),up=ctx.createGain();
       f1.type=f2.type='lowpass';f1.frequency.value=f2.frequency.value=water?420:140;
       f1.Q.value=water?4:0.7;f2.Q.value=0.7;up.gain.value=water?1.4:3;
