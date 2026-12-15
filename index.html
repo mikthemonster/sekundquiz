@@ -260,6 +260,19 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   <button id="roundgo" type="button" class="primary big">Start runden</button>
 </section>
 
+<!-- QUIZ: FØR KLIPPET (sabotage og sats i runder uden benspænd) -->
+<section id="v-pre" hidden>
+  <div>
+    <p class="small brass" id="prelabel"></p>
+    <h1 id="prewho"></h1>
+    <p class="muted" id="presong"></p>
+  </div>
+  <div id="prebox" class="stack"></div>
+  <div class="panel"><div id="preteams" class="stack"></div></div>
+  <button id="prego" type="button" class="primary big">Start klippet</button>
+  <button id="prequit" type="button" class="back">Stop quizzen</button>
+</section>
+
 <!-- QUIZ: SPIL -->
 <section id="v-game" hidden>
   <div>
@@ -392,7 +405,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   function saveTeams(){store('sekundquiz.teams',teams)}
 
   /* ---------- visninger ---------- */
-  var VIEWS=['home','lists','make','ready','edit','pick','setup','round','game','end'];
+  var VIEWS=['home','lists','make','ready','edit','pick','setup','round','pre','game','end'];
   function show(v){
     VIEWS.forEach(function(n){$('v-'+n).hidden=n!==v});
     if(v==='lists')drawLists();
@@ -825,9 +838,9 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       $('rounddesc').textContent=t.desc;
       $('roundextra').textContent=(rd.double?'Dobbelt point i denne runde. ':'')+count+(count===1?' opgave.':' opgaver.');
       show('round');
-    }else{show('game');newSong()}
+    }else{newSong();show(step.phase==='pre'?'pre':'game')}
   }
-  $('roundgo').addEventListener('click',function(){show('game');newSong()});
+  $('roundgo').addEventListener('click',function(){newSong();show(step.phase==='pre'?'pre':'game')});
 
   function drawTeams(target,withButtons){
     target.textContent='';
@@ -882,6 +895,44 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     }
   }
 
+  /* Skærmen før klippet i runder uden benspænd: de andre hold kan sabotere, og holdet med turen kan satse */
+  function drawPre(){
+    var box=$('prebox'),n=teams.length,i=step.turn,tm=teams[i];
+    box.textContent='';
+    $('prelabel').textContent=$('roundlabel').textContent;
+    $('prewho').textContent=tm.name+' har turen';
+    $('presong').textContent=$('songno').textContent;
+    function redraw(){saveTeams();drawPre()}
+    if(step.extra){
+      var res=el('div','panel');
+      res.appendChild(el('p','answer',THEMES[step.extra].name));
+      res.appendChild(el('p','muted',step.stake===i?tm.name+' har satset. Sangen får dette benspænd, og et rigtigt svar giver dobbelt point. Et forkert svar koster sangens værdi.':'Sabotage. Sangen får dette benspænd.'));
+      box.appendChild(res);
+    }
+    if(n>1){
+      var p1=el('div','panel');
+      p1.appendChild(el('h2',null,'1. Sabotage'));
+      p1.appendChild(el('p','small muted','Et af de andre hold kan betale '+SABOTAGE+' point for at lægge et tilfældigt benspænd på sangen.'));
+      teams.forEach(function(o,k){
+        if(k===i)return;
+        var b=el('button',null,o.name+' saboterer (−'+SABOTAGE+')');b.type='button';
+        b.disabled=!!step.extra||step.preOwn||o.score<SABOTAGE;
+        b.addEventListener('click',function(){o.score-=SABOTAGE;step.extra=pickExtra();redraw()});
+        p1.appendChild(b);
+      });
+      box.appendChild(p1);
+    }
+    var p2=el('div','panel');
+    p2.appendChild(el('h2',null,(n>1?'2. ':'')+'Sats'));
+    p2.appendChild(el('p','small muted',tm.name+' kan satse: et tilfældigt benspænd og dobbelt point, men et forkert svar koster sangens værdi.'));
+    var sats=el('button',null,tm.name+' satser');sats.type='button';
+    sats.disabled=!!step.extra;
+    sats.addEventListener('click',function(){step.extra=pickExtra();step.stake=i;step.preOwn=true;redraw()});
+    p2.appendChild(sats);
+    box.appendChild(p2);
+    drawTeams($('preteams'),false);
+  }
+
   /* Turboksen: hvem har turen, og knapperne til at dømme svaret (Gæt på omgang og Hver sin sang) */
   function drawTurn(on){
     var box=$('turnbox');box.hidden=!on;box.textContent='';
@@ -891,37 +942,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     function redraw(){saveTeams();drawLen()}
     function give(k,pts,text){teams[k].score+=pts;step.given[k]=true;step.phase='done';step.msg=teams[k].name+' fik '+pts+' point'+(text||'')+'.';redraw()}
     if(step.phase==='done'){box.appendChild(el('p','who',step.msg));return}
-    if(step.phase==='pre'){
-      var can=extraChoices().length>0;
-      box.appendChild(el('p','who',tm.name+' har turen'));
-      if(step.extra)box.appendChild(el('p','hint',(step.stake===i?tm.name+' satser: ':'Sabotage: ')+'benspændet '+THEMES[step.extra].name+(step.stake===i?', og rigtigt svar giver dobbelt point.':'.')));
-      if(can&&n>1){
-        box.appendChild(el('p','small muted','1. De andre hold: sabotage lægger et tilfældigt benspænd på sangen. Pris '+SABOTAGE+' point.'));
-        var sab=el('div','row');
-        teams.forEach(function(o,k){
-          if(k===i)return;
-          var b=el('button',null,o.name+' −'+SABOTAGE);b.type='button';
-          b.disabled=!!step.extra||step.preOwn||o.score<SABOTAGE;
-          b.setAttribute('aria-label',o.name+' saboterer '+tm.name+' for '+SABOTAGE+' point');
-          b.addEventListener('click',function(){o.score-=SABOTAGE;step.extra=pickExtra();redraw()});
-          sab.appendChild(b);
-        });
-        box.appendChild(sab);
-      }
-      box.appendChild(el('p','small muted',(n>1?'2. ':'')+tm.name+' kan satse: et tilfældigt benspænd og dobbelt point, men et forkert svar koster sangens værdi.'));
-      var mine=el('div','row');
-      if(can){
-        var sats=el('button',null,'Sats');sats.type='button';
-        sats.disabled=!!step.extra;
-        sats.addEventListener('click',function(){step.extra=pickExtra();step.stake=i;step.preOwn=true;redraw()});
-        mine.appendChild(sats);
-      }
-      box.appendChild(mine);
-      var go=el('div','row');
-      btn(go,'Start klippet','primary',function(){step.phase='turn';gate();redraw()});
-      box.appendChild(go);
-      return;
-    }
+    if(step.phase==='pre'){drawPre();return}
     if(step.phase==='steal'){
       var half=Math.ceil(worth()/2);
       box.appendChild(el('p','who','De andre må stjæle'));
@@ -1251,6 +1272,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     if(idx>=steps.length)finish();else enter();
   });
   $('quit').addEventListener('click',finish);
+  $('prequit').addEventListener('click',finish);
+  $('prego').addEventListener('click',function(){step.phase='turn';gate();saveTeams();drawLen();show('game')});
 })();
 </script>
 </body>
