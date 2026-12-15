@@ -66,6 +66,11 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 .ticks i.f{background:var(--brass)}
 .answer{font-family:var(--display);font-weight:600;font-size:24px;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
 .team{display:flex;align-items:center;gap:8px}
+.team.turn .n{color:var(--brass)}
+.turnbox{border:1.5px solid var(--brass);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.turnbox .who{font-family:var(--display);font-weight:800;font-size:22px;overflow-wrap:anywhere}
+.turnbox .row{display:flex;gap:8px;flex-wrap:wrap}
+.turnbox .row button{flex:1}
 .team .n{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
 .team .no{color:var(--muted);font-variant-numeric:tabular-nums;min-width:22px;font-size:15px}
 .team .s{font-family:var(--display);font-weight:800;font-size:26px;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
@@ -210,6 +215,15 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     <button id="addteam" type="button">Tilføj hold</button>
   </div>
   <div class="panel">
+    <h2>Spilleform</h2>
+    <div class="stack" id="playmode">
+      <button type="button" data-v="free" class="on">Alle gætter frit</button>
+      <button type="button" data-v="round">Gæt på omgang</button>
+      <button type="button" data-v="own">Hver sin sang</button>
+    </div>
+    <p class="small muted" id="playhelp"></p>
+  </div>
+  <div class="panel">
     <h2>Rækkefølge i hver runde</h2>
     <div class="seg" id="ordermode">
       <button type="button" data-v="shuffle" class="on">Blandet</button>
@@ -265,6 +279,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 
   <div class="panel">
     <div class="head"><h2>Point</h2><span class="small muted">Rigtigt svar nu giver <b id="worth" class="brass">20</b></span></div>
+    <div id="turnbox" class="turnbox" hidden></div>
     <div id="teams" class="stack"></div>
     <p class="small muted" id="jokerhelp">Joker: holdet hører klippet uden benspænd, men får kun halve point for sangen. Én joker pr. hold.</p>
   </div>
@@ -668,7 +683,13 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   })();
 
   /* ---------- quiz: vælg liste, hold og valg ---------- */
-  var quizList=null,opts={ordermode:'shuffle',startmode:'random'};
+  var quizList=null,opts={ordermode:'shuffle',startmode:'random',playmode:'free'};
+  var PLAYHELP={
+    free:'Alle hold gætter på samme sang. Det hold, der først råber det rigtige svar, får pointene.',
+    round:'Alle hører samme sang, men holdene skiftes til at svare. Holdet med turen må gætte, passe eller bede om 1 sek. mere. Ved forkert svar eller pas går turen videre. Næste sang starter hos det næste hold.',
+    own:'Hver sang tilhører ét hold. De bestemmer selv, hvor langt klippet skal være, og har ét gæt. Svarer de forkert, må de andre hold stjæle sangen til halve point.'
+  };
+  $('playhelp').textContent=PLAYHELP.free;
   function drawPick(){
     var box=$('picklist');box.textContent='';
     var usable=lists.concat(shared).filter(function(l){return songsOf(l).length}),headed=false;
@@ -700,10 +721,11 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     });
   }
   $('addteam').addEventListener('click',function(){teams.push({name:'Hold '+(teams.length+1),score:0});saveTeams();drawTeamEdit()});
-  ['ordermode','startmode'].forEach(function(id){
+  ['ordermode','startmode','playmode'].forEach(function(id){
     $(id).addEventListener('click',function(e){
       var b=e.target.closest('button');if(!b)return;
       opts[id]=b.dataset.v;
+      if(id==='playmode')$('playhelp').textContent=PLAYHELP[opts.playmode];
       Array.prototype.forEach.call(this.children,function(c){c.classList.toggle('on',c===b)});
     });
   });
@@ -777,12 +799,15 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     target.textContent='';
     var list=withButtons?teams:teams.slice().sort(function(a,b){return b.score-a.score});
     var canJoker=withButtons&&theme()!=='plain'&&theme()!=='mash';
+    var turns=withButtons&&opts.playmode!=='free';
+    if(target===$('teams'))drawTurn(turns);
     list.forEach(function(tm,i){
-      var r=el('div','team');
+      var mine=turns&&step.phase==='turn'&&step.turn===i;
+      var r=el('div','team'+(mine?' turn':''));
       r.appendChild(el('span','n',tm.name||'Hold'));
       if(withButtons){
         var half=step.halved[i],give=half?Math.ceil(worth()/2):worth();
-        if(canJoker){
+        if(canJoker&&(!turns||mine)){
           var j=el('button',half?'on':null,'Joker');j.type='button';j.disabled=!!tm.joker;
           j.setAttribute('aria-label','Brug jokeren for '+tm.name);
           j.addEventListener('click',function(){tm.joker=true;step.halved[i]=true;step.plain=true;saveTeams();drawLen()});
@@ -794,11 +819,61 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
         var plus=el('button','primary'+(step.given[i]?' given':''),'+'+give);plus.type='button';
         plus.setAttribute('aria-label','Giv '+give+' point til '+tm.name+(step.given[i]?' (har allerede fået point for denne sang)':''));
         plus.addEventListener('click',function(){tm.score+=give;step.given[i]=true;saveTeams();drawTeams($('teams'),true)});
+        if(turns){
+          /* i turformerne gives point i turboksen; her kan der kun rettes */
+          plus=el('button',null,'+1');plus.type='button';
+          plus.setAttribute('aria-label','Giv 1 point til '+tm.name);
+          plus.addEventListener('click',function(){tm.score+=1;saveTeams();drawTeams($('teams'),true)});
+        }
         r.appendChild(minus);r.appendChild(plus);
       }
       r.appendChild(el('span','s',tm.score));target.appendChild(r);
     });
-    if(withButtons)$('jokerhelp').hidden=!canJoker;
+    if(withButtons){
+      $('jokerhelp').hidden=!canJoker;
+      $('jokerhelp').textContent='Joker: '+(turns?'holdet med turen':'holdet')+' hører klippet uden benspænd, men får kun halve point for sangen. Én joker pr. hold.';
+    }
+  }
+
+  /* Turboksen: hvem har turen, og knapperne til at dømme svaret (Gæt på omgang og Hver sin sang) */
+  function drawTurn(on){
+    var box=$('turnbox');box.hidden=!on;box.textContent='';
+    if(!on)return;
+    var n=teams.length,i=step.turn,tm=teams[i],own=opts.playmode==='own';
+    function btn(row,label,cls,fn){var b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);row.appendChild(b)}
+    function redraw(){saveTeams();drawLen()}
+    function give(k,pts,text){teams[k].score+=pts;step.given[k]=true;step.phase='done';step.msg=teams[k].name+' fik '+pts+' point'+(text||'')+'.';redraw()}
+    if(step.phase==='done'){box.appendChild(el('p','who',step.msg));return}
+    if(step.phase==='steal'){
+      var half=Math.ceil(worth()/2);
+      box.appendChild(el('p','who','De andre må stjæle'));
+      box.appendChild(el('p','small muted',tm.name+' svarede forkert. Det første hold med det rigtige svar får '+half+' point.'));
+      var sr=el('div','row');
+      teams.forEach(function(o,k){if(k!==i)btn(sr,o.name+' +'+half,'primary',function(){give(k,half,' for at stjæle sangen')})});
+      box.appendChild(sr);
+      return;
+    }
+    var pts=step.halved[i]?Math.ceil(worth()/2):worth();
+    box.appendChild(el('p','who',tm.name+' har turen'));
+    box.appendChild(el('p','small muted',(step.last?step.last+' ':'')+(own?'Kun de må svare. De bestemmer selv, om klippet skal være længere, og de har ét gæt.':'De må gætte, passe eller bede om 1 sek. mere.')));
+    var row=el('div','row');
+    if(step.songs.length>1){
+      btn(row,'Begge rigtige +'+pts*2,'primary',function(){give(i,pts*2)});
+      btn(row,'Én rigtig +'+pts,'primary',function(){give(i,pts)});
+    }else btn(row,'Rigtigt +'+pts,'primary',function(){give(i,pts)});
+    function onward(what){
+      if(own){
+        if(n>1)step.phase='steal';else{step.phase='done';step.msg='Ingen point for denne sang.'}
+      }else{
+        step.last=tm.name+' '+what+'.';step.turn=(i+1)%n;
+        /* en joker gælder kun holdets eget forsøg */
+        step.plain=false;
+      }
+      redraw();
+    }
+    btn(row,'Forkert',null,function(){onward('svarede forkert')});
+    if(!own)btn(row,'Pas',null,function(){onward('passede')});
+    box.appendChild(row);
   }
 
   function variantText(){
@@ -821,6 +896,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 
   function newSong(){
     stop();L=1;step.halved={};step.given={};step.plain=false;step.tracks=null;
+    step.turn=idx%teams.length;step.phase='turn';step.last='';step.msg='';
     $('answer').hidden=true;$('reveal').hidden=false;
     $('roundlabel').textContent=showRounds?'Runde '+(step.r+1)+' · '+THEMES[rounds[step.r].theme].name+(rounds[step.r].double?' · dobbelt point':''):'';
     $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1)+' af '+steps.length;
