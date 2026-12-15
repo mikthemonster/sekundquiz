@@ -174,7 +174,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       <button id="addround" type="button">Tilføj runde</button>
       <button id="autorounds" type="button">Fordel automatisk</button>
     </div>
-    <p class="small muted">En runde gælder for sangene under den, indtil næste runde. Fordel automatisk deler listen i seks runder i den rækkefølge, sangene står. I To på én gang spilles sangene parvis, to og to.</p>
+    <p class="small muted">En runde gælder for sangene under den, indtil næste runde. Fordel automatisk deler listen i seks runder i den rækkefølge, sangene står. I Dobbeltbooket spilles sangene parvis, to og to.</p>
   </div>
 
   <div class="panel">
@@ -308,21 +308,21 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 
   /* ---------- benspænd ---------- */
   var THEMES={
-    plain:{name:'Uden benspænd',desc:'Helt almindelige klip. Gæt sangen på så få sekunder som muligt.'},
+    plain:{name:'Lige i øret',desc:'Helt almindelige klip. Gæt sangen på så få sekunder som muligt.'},
     wall:{name:'Naboens fest',desc:'Festen er inde ved naboen. I hører kun bassen gennem væggen.'},
-    water:{name:'Under vandet',desc:'Klippene spilles under vandet.'},
-    speed:{name:'Forkert fart',desc:'Sangene spilles skiftevis i halv og dobbelt fart.'},
-    chop:{name:'Hakket',desc:'Klippet er hakket i små bidder fra hele sangen. Hvert ekstra sekund giver nye bidder.'},
-    rev:{name:'Baglæns',desc:'Alt spilles baglæns.'},
-    mash:{name:'To på én gang',desc:'To sange spilles oven i hinanden. Der er point for hver sang, I gætter.'},
-    preecho:{name:'Omvendt ekko',desc:'Ekkoet kommer før lyden i stedet for efter.'},
-    mix:{name:'Blandet',desc:'Benspændet skifter fra sang til sang. Det står på skærmen, hvilket der gælder for hver sang.'},
-    precave:{name:'Kun genklang',desc:'I hører kun genklangen, der svulmer op. Selve lyden kommer aldrig.'},
+    water:{name:'Svømmehallen',desc:'I ligger på bunden af bassinet, og musikken kommer oppe fra kanten.'},
+    speed:{name:'Smølf eller snegl',desc:'Sangene spilles skiftevis i halv og dobbelt fart.'},
+    chop:{name:'Makulatoren',desc:'Klippet er hakket i små bidder fra hele sangen. Hvert ekstra sekund giver nye bidder.'},
+    rev:{name:'Snælgab',desc:'Snælgab er baglæns stavet baglæns. Alt spilles baglæns.'},
+    mash:{name:'Dobbeltbooket',desc:'To sange spilles oven i hinanden. Der er point for hver sang, I gætter.'},
+    preecho:{name:'Ekko fra fremtiden',desc:'Ekkoet kommer før lyden i stedet for efter.'},
+    mix:{name:'Rodekassen',desc:'Benspændet skifter fra sang til sang. Det står på skærmen, hvilket der gælder for hver sang.'},
+    precave:{name:'Tom domkirke',desc:'I hører kun genklangen, der svulmer op. Selve lyden kommer aldrig.'},
     phones:{name:'Datterens walkman',desc:'Emo-teenagedatteren sidder ved siden af med sin walkman. I hører kun det, der siver ud af høretelefonerne.'},
     wobble:{name:'Skæv plade',desc:'Pladen er skæv, så sangen gynger op og ned i fart og tonehøjde.'}
   };
   var THEME_ORDER=['plain','mix','wall','water','speed','chop','rev','mash','preecho','precave','phones','wobble'];
-  /* de benspænd, der kan trækkes tilfældigt: ikke Uden benspænd, ikke Blandet, og To på én gang kun for hele runder */
+  /* de benspænd, der kan trækkes tilfældigt: ikke Lige i øret, ikke Rodekassen, og To på én gang kun for hele runder */
   var RANDOM_ROUND=THEME_ORDER.filter(function(k){return k!=='plain'&&k!=='mix'});
   var RANDOM_SONG=RANDOM_ROUND.filter(function(k){return k!=='mash'});
 
