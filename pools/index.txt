@@ -4,3 +4,5 @@
 00erne.txt
 10erne.txt
 20erne.txt
+danske.txt
+jul.txt
