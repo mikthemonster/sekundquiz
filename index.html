@@ -738,11 +738,11 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   /* rounds: [{theme,double}]; steps: [{r:rundeindeks, n:nummer i runden, songs:[1 eller 2 sange]}] */
   var rounds=[],steps=[],idx=0,L=1,step=null,showRounds=false;
   var ctx=null,src=null,bus=null,hallIR=null,loadToken=0,playToken=0;
-  var POINTS=[20,15,12,10,8,6,5,4,3,2];
+  var POINTS=[12,10,9,8,7,6,5,4,3,2];
   /* benspændet for den aktuelle sang; i en Blandet-runde har hver sang sit eget */
   function theme(){return step.theme||rounds[step.r].theme}
   /* titlen giver sangens værdi; kan holdet også kunstneren, er der en lille bonus */
-  function bonus(){return 3*(rounds[step.r].double?2:1)}
+  function bonus(){return 2*(rounds[step.r].double?2:1)}
   function worth(){return (POINTS[L-1]||1)*(rounds[step.r].double?2:1)}
 
   function buildQuiz(){
@@ -907,10 +907,10 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     var first=(String(song.artist||'').match(/[0-9A-Za-zÀ-ÿ]/)||[''])[0].toUpperCase();
     var words=title?title.split(/\s+/).length:0;
     var goods=[];
-    if(theme()!=='plain')goods.push({key:'joker',label:'Joker',price:10,off:step.plain});
-    goods.push({key:'year',label:'Årstal',price:5,off:!tr||!tr.year,text:'Sangen udkom i '+(tr&&tr.year)+'.'});
-    goods.push({key:'letter',label:'Første bogstav',price:5,off:!first,text:'Kunstnerens navn begynder med '+first+'.'});
-    goods.push({key:'words',label:'Antal ord',price:5,off:!words,text:'Titlen har '+words+(words===1?' ord.':' ord.')});
+    if(theme()!=='plain')goods.push({key:'joker',label:'Joker',price:5,off:step.plain});
+    goods.push({key:'year',label:'Årstal',price:2,off:!tr||!tr.year,text:'Sangen udkom i '+(tr&&tr.year)+'.'});
+    goods.push({key:'letter',label:'Første bogstav',price:2,off:!first,text:'Kunstnerens navn begynder med '+first+'.'});
+    goods.push({key:'words',label:'Antal ord',price:2,off:!words,text:'Titlen har '+words+(words===1?' ord.':' ord.')});
     Object.keys(step.hints).forEach(function(k){box.appendChild(el('p','hint',step.hints[k]))});
     box.appendChild(el('p','small muted','Butik for '+tm.name+' ('+tm.score+' point)'));
     var shop=el('div','row');
