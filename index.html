@@ -30,10 +30,11 @@ h2{font-family:var(--display);font-weight:600;font-size:20px;margin:0}
 p{margin:0}
 .muted{color:var(--muted)}
 .small{font-size:15px}
+.brass{color:var(--brass)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .stack{display:flex;flex-direction:column;gap:8px}
 button{font:inherit;font-weight:700;color:var(--text);background:transparent;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;min-height:52px;cursor:pointer;touch-action:manipulation;text-align:center}
-button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 button:disabled{opacity:.4;cursor:default}
 .primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .big{font-size:21px;min-height:72px}
@@ -41,7 +42,8 @@ button:disabled{opacity:.4;cursor:default}
 .back{align-self:flex-start;min-height:44px;padding:8px 14px;font-weight:600;color:var(--muted)}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row>*{flex:1 1 140px}
-input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:12px;width:100%;min-width:0}
+input[type=text],select{font:inherit;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:12px;width:100%;min-width:0}
+select{min-height:44px;padding:8px 10px;font-weight:700}
 .line{display:flex;gap:8px;align-items:center}
 .line input{flex:1}
 .line button{min-height:46px;padding:8px 14px;flex:none}
@@ -63,6 +65,8 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
 .team .no{color:var(--muted);font-variant-numeric:tabular-nums;min-width:22px;font-size:15px}
 .team .s{font-family:var(--display);font-weight:800;font-size:26px;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
 .team button{flex:none;min-height:44px;min-width:44px;padding:8px 12px}
+.roundrow{border-top:1.5px solid var(--brass);padding-top:10px;margin-top:6px}
+.roundrow select{flex:1}
 .status{min-height:1.45em}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){button{transition:background .12s,border-color .12s}}
@@ -108,8 +112,13 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
   </div>
 
   <div class="panel">
-    <div class="head"><h2>Sange på listen</h2><span class="count" id="songcount"></span></div>
+    <div class="head"><h2>Runder og sange</h2><span class="count" id="songcount"></span></div>
     <div id="chosen" class="stack"></div>
+    <div class="row">
+      <button id="addround" type="button">Tilføj runde</button>
+      <button id="autorounds" type="button">Fordel automatisk</button>
+    </div>
+    <p class="small muted">En runde gælder for sangene under den, indtil næste runde. Fordel automatisk deler listen i seks runder i den rækkefølge, sangene står. I To på én gang spilles sangene parvis, to og to.</p>
   </div>
 
   <div class="panel">
@@ -143,7 +152,7 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
     <button id="addteam" type="button">Tilføj hold</button>
   </div>
   <div class="panel">
-    <h2>Rækkefølge</h2>
+    <h2>Rækkefølge i hver runde</h2>
     <div class="seg" id="ordermode">
       <button type="button" data-v="shuffle" class="on">Blandet</button>
       <button type="button" data-v="list">Som på listen</button>
@@ -159,43 +168,45 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
   <p id="startmsg" class="small muted" hidden></p>
 </section>
 
+<!-- QUIZ: NY RUNDE -->
+<section id="v-round" hidden>
+  <p class="count" id="roundno"></p>
+  <h1 id="roundname"></h1>
+  <p id="rounddesc"></p>
+  <p id="roundextra" class="brass"></p>
+  <button id="roundgo" type="button" class="primary big">Start runden</button>
+</section>
+
 <!-- QUIZ: SPIL -->
 <section id="v-game" hidden>
-  <div class="head">
-    <h2 id="songno">Sang 1</h2>
-    <span class="count" id="songof"></span>
+  <div>
+    <p class="small brass" id="roundlabel"></p>
+    <div class="head">
+      <h2 id="songno">Sang 1</h2>
+      <span class="count" id="songof"></span>
+    </div>
   </div>
 
   <div class="panel">
-    <div class="secs"><b id="len">1</b><span class="muted">sek.<span id="revlabel" hidden> baglæns</span></span></div>
+    <div class="secs"><b id="len">1</b><span class="muted">sek. <span id="variant"></span></span></div>
     <div class="ticks" id="ticks" aria-hidden="true"></div>
     <p class="status small muted" id="status" role="status"></p>
     <button id="play" type="button" class="primary big">Spil klippet</button>
-    <div class="row">
-      <button id="more" type="button">1 sek. mere</button>
-      <button id="rev" type="button" aria-pressed="false">Baglæns</button>
-    </div>
-    <h2>Hvad skal kunne høres?</h2>
-    <div class="row" id="soundmode">
-      <button type="button" data-v="all" class="on">Det hele</button>
-      <button type="button" data-v="low">Kun bunden</button>
-      <button type="button" data-v="high">Kun toppen</button>
-      <button type="button" data-v="side">Uden midten</button>
-    </div>
-    <p class="small muted">Bunden er bas og stortromme. Toppen er hi-hat og bækkener. Uden midten dæmper typisk forsangeren.</p>
+    <button id="more" type="button">1 sek. mere</button>
   </div>
 
   <div class="panel">
     <p class="answer" id="answer" hidden></p>
     <div class="row">
       <button id="reveal" type="button">Vis svaret</button>
-      <button id="whole" type="button" hidden>Spil videre herfra</button>
+      <button id="whole" type="button" hidden>Spil uden benspænd</button>
     </div>
   </div>
 
   <div class="panel">
-    <div class="head"><h2>Point</h2><span class="small muted">Rigtigt svar nu giver <b id="worth" style="color:var(--brass)">20</b></span></div>
+    <div class="head"><h2>Point</h2><span class="small muted">Rigtigt svar nu giver <b id="worth" class="brass">20</b></span></div>
     <div id="teams" class="stack"></div>
+    <p class="small muted" id="jokerhelp">Joker: holdet hører klippet uden benspænd, men får kun halve point for sangen. Én joker pr. hold.</p>
   </div>
 
   <button id="next" type="button" class="big">Næste sang</button>
@@ -218,32 +229,49 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
   function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
   function nSongs(n){return n+(n===1?' sang':' sange')}
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x}}
+
+  /* ---------- benspænd ---------- */
+  var THEMES={
+    plain:{name:'Opvarmning',desc:'Helt almindelige klip. Gæt sangen på så få sekunder som muligt.'},
+    wall:{name:'Naboens fest',desc:'Festen er inde ved naboen. I hører kun bassen gennem væggen.'},
+    water:{name:'Under vandet',desc:'Klippene spilles under vandet.'},
+    speed:{name:'Forkert fart',desc:'Sangene spilles skiftevis i halv og dobbelt fart.'},
+    chop:{name:'Hakket',desc:'Klippet er hakket i små bidder fra hele sangen. Hvert ekstra sekund giver nye bidder.'},
+    rev:{name:'Baglæns',desc:'Alt spilles baglæns.'},
+    mash:{name:'To på én gang',desc:'To sange spilles oven i hinanden. Der er point for hver sang, I gætter.'},
+    preecho:{name:'Omvendt ekko',desc:'Ekkoet kommer før lyden i stedet for efter.'},
+    precave:{name:'Kun genklang',desc:'I hører kun genklangen, der svulmer op. Selve lyden kommer aldrig.'},
+    side:{name:'Uden midten',desc:'Midten af lydbilledet er fjernet. Ofte er det forsangeren, der forsvinder.'}
+  };
+  var THEME_ORDER=['plain','wall','water','speed','chop','rev','mash','preecho','precave','side'];
 
   /* ---------- data ---------- */
+  /* En liste er en ordnet række af sange {id,artist,title} og rundemærker {round:1,theme,double}. */
   var lists=load('sekundquiz.lists',null);
   if(!Array.isArray(lists)){
     lists=[];
-    var old=load('sekundquiz.songs',null);   /* liste fra den første udgave */
+    var old=load('sekundquiz.songs',null);
     if(Array.isArray(old)&&old.length)lists.push({id:uid(),name:'Min liste',songs:old});
   }
   function saveLists(){store('sekundquiz.lists',lists)}
   saveLists();
+  function songsOf(l){return l.songs.filter(function(x){return !x.round})}
 
   var teams=load('sekundquiz.teams',null);
   if(!Array.isArray(teams)||!teams.length)teams=[{name:'Hold 1',score:0},{name:'Hold 2',score:0}];
   function saveTeams(){store('sekundquiz.teams',teams)}
 
   /* ---------- visninger ---------- */
-  var VIEWS=['home','lists','edit','pick','setup','game','end'];
+  var VIEWS=['home','lists','edit','pick','setup','round','game','end'];
   function show(v){
     VIEWS.forEach(function(n){$('v-'+n).hidden=n!==v});
     if(v==='lists')drawLists();
     if(v==='pick')drawPick();
-    if(v==='home')$('homemsg').hidden=true;
     window.scrollTo(0,0);
   }
   document.addEventListener('click',function(e){
-    var b=e.target.closest('[data-go]');if(b)show(b.dataset.go);
+    var b=e.target.closest('[data-go]');if(b){if(b.dataset.go==='home')$('homemsg').hidden=true;show(b.dataset.go)}
   });
   $('go-plan').addEventListener('click',function(){show('lists')});
   $('go-quiz').addEventListener('click',function(){show('pick')});
@@ -251,7 +279,7 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
   function listButton(l,fn){
     var b=el('button','listbtn');b.type='button';
     b.appendChild(el('span',null,l.name||'Liste uden navn'));
-    b.appendChild(el('span',null,nSongs(l.songs.length)));
+    b.appendChild(el('span',null,nSongs(songsOf(l).length)));
     b.addEventListener('click',fn);return b;
   }
 
@@ -282,24 +310,52 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
     var b=el('button',null,text);b.type='button';b.setAttribute('aria-label',label);
     b.disabled=!!disabled;b.addEventListener('click',fn);return b;
   }
+  function changed(){saveLists();drawSongs()}
   function drawSongs(){
     var box=$('chosen');box.textContent='';
-    $('songcount').textContent=cur.songs.length||'';
+    var total=songsOf(cur).length;
+    $('songcount').textContent=total?nSongs(total):'';
     if(!cur.songs.length){box.appendChild(el('p','small muted','Listen er tom. Søg ovenfor, og tryk Tilføj.'));return}
+    var songNo=0,roundNo=0,last=cur.songs.length-1;
     cur.songs.forEach(function(s,i){
-      var name=s.artist+' - '+s.title;
-      var r=el('div','team');
-      r.appendChild(el('span','no',(i+1)+'.'));
-      r.appendChild(el('span','n small',name));
+      var r,name;
+      if(s.round){
+        roundNo++;name='runde '+roundNo;
+        r=el('div','team roundrow');
+        r.appendChild(el('span','no brass','R'+roundNo));
+        var sel=el('select');sel.id='round-theme-'+i;sel.setAttribute('aria-label','Benspænd for '+name);
+        THEME_ORDER.forEach(function(k){var o=el('option',null,THEMES[k].name);o.value=k;if(k===s.theme)o.selected=true;sel.appendChild(o)});
+        sel.addEventListener('change',function(){s.theme=sel.value;saveLists()});
+        r.appendChild(sel);
+        var dbl=smallBtn('×2',(s.double?'Slå dobbelt point fra i ':'Giv dobbelt point i ')+name,function(){s.double=!s.double;changed()});
+        if(s.double)dbl.className='on';
+        r.appendChild(dbl);
+      }else{
+        songNo++;name=s.artist+' - '+s.title;
+        r=el('div','team');
+        r.appendChild(el('span','no',songNo+'.'));
+        r.appendChild(el('span','n small',name));
+      }
       r.appendChild(smallBtn('▲','Flyt '+name+' op',function(){move(i,-1)},i===0));
-      r.appendChild(smallBtn('▼','Flyt '+name+' ned',function(){move(i,1)},i===cur.songs.length-1));
-      r.appendChild(smallBtn('✕','Fjern '+name,function(){cur.songs.splice(i,1);saveLists();drawSongs()}));
+      r.appendChild(smallBtn('▼','Flyt '+name+' ned',function(){move(i,1)},i===last));
+      r.appendChild(smallBtn('✕','Fjern '+name,function(){cur.songs.splice(i,1);changed()}));
       box.appendChild(r);
     });
   }
-  function move(i,d){
-    var a=cur.songs,x=a[i];a[i]=a[i+d];a[i+d]=x;saveLists();drawSongs();
-  }
+  function move(i,d){var a=cur.songs,x=a[i];a[i]=a[i+d];a[i+d]=x;changed()}
+
+  $('addround').addEventListener('click',function(){cur.songs.push({round:1,theme:'plain',double:false});changed()});
+  $('autorounds').addEventListener('click',function(){
+    var s=songsOf(cur),n=s.length;if(!n)return;
+    var mashN=n>=14?4:(n>=8?2:0),rest=n-mashN,themes=['plain','wall','speed','chop','rev'];
+    var r=Math.min(themes.length,rest),base=Math.floor(rest/r),extra=rest%r,out=[],k=0;
+    for(var t=0;t<r;t++){
+      out.push({round:1,theme:themes[t],double:false});
+      for(var c=base+(t<extra?1:0);c>0;c--)out.push(s[k++]);
+    }
+    if(mashN){out.push({round:1,theme:'mash',double:true});while(k<n)out.push(s[k++])}
+    cur.songs=out;changed();
+  });
 
   $('searchform').addEventListener('submit',function(e){
     e.preventDefault();
@@ -316,7 +372,7 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
         r.appendChild(el('span','n',s.artist+' - '+s.title+(x.collectionName?' ('+x.collectionName+')':'')));
         var b=el('button',null,'Tilføj');b.type='button';
         b.addEventListener('click',function(){
-          if(!cur.songs.some(function(o){return o.id===s.id})){cur.songs.push(s);saveLists();drawSongs()}
+          if(!cur.songs.some(function(o){return o.id===s.id})){cur.songs.push(s);changed()}
           box.textContent='';$('q').value='';$('q').focus();
         });
         r.appendChild(b);box.appendChild(r);
@@ -324,10 +380,12 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
     }).catch(function(){box.textContent='Søgningen fejlede. Tjek at du er på nettet, og prøv igen.'});
   });
 
+  /* Link: #l=r.plain,123,456,r.mash2,789&n=navn  (r.<benspænd>, 2 = dobbelt point) */
   $('copylink').addEventListener('click',function(){
     var msg=$('linkmsg'),box=$('linkbox');msg.hidden=false;
-    if(!cur.songs.length){box.hidden=true;msg.textContent='Læg først sange på listen.';return}
-    var url=location.href.split('#')[0]+'#l='+cur.songs.map(function(s){return s.id}).join(',')+'&n='+encodeURIComponent(cur.name);
+    if(!songsOf(cur).length){box.hidden=true;msg.textContent='Læg først sange på listen.';return}
+    var tokens=cur.songs.map(function(s){return s.round?'r.'+s.theme+(s.double?'2':''):s.id});
+    var url=location.href.split('#')[0]+'#l='+tokens.join(',')+'&n='+encodeURIComponent(cur.name);
     box.value=url;box.hidden=false;box.focus();box.select();
     msg.textContent='Åbn linket på den anden enhed, så ligger listen klar dér. Send det f.eks. til dig selv.';
     try{navigator.clipboard.writeText(url).then(function(){msg.textContent='Linket er kopieret. Åbn det på den anden enhed, så ligger listen klar dér.'},function(){})}catch(e){}
@@ -339,22 +397,28 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
     lists=lists.filter(function(l){return l!==cur});saveLists();cur=null;show('lists');
   });
 
-  /* ---------- liste modtaget som link: #l=id,id&n=navn ---------- */
   (function(){
-    var m=location.hash.match(/^#l=(\d+(?:,\d+)*)(?:&n=([^&]*))?$/);if(!m)return;
-    var ids=m[1].split(','),name='Modtaget liste';
+    var m=location.hash.match(/^#l=([0-9a-z.,]+)(?:&n=([^&]*))?$/);if(!m)return;
+    var tokens=m[1].split(','),name='Modtaget liste';
     try{if(m[2])name=decodeURIComponent(m[2])||name}catch(e){}
+    var ids=tokens.filter(function(t){return /^\d+$/.test(t)});
+    if(!ids.length)return;
     var msg=$('homemsg');msg.hidden=false;msg.textContent='Henter listen '+name+' …';
     fetch('https://itunes.apple.com/lookup?country=dk&id='+ids.join(','))
     .then(function(r){return r.json()}).then(function(d){
-      var by={};(d.results||[]).forEach(function(x){if(x.trackId)by[x.trackId]={id:x.trackId,artist:x.artistName,title:x.trackName}});
-      var songs=ids.map(function(i){return by[i]}).filter(Boolean);
-      if(!songs.length){msg.textContent='Listen i linket kunne ikke hentes.';return}
+      var by={},found=0;(d.results||[]).forEach(function(x){if(x.trackId)by[x.trackId]={id:x.trackId,artist:x.artistName,title:x.trackName}});
+      var items=[];
+      tokens.forEach(function(t){
+        var rm=t.match(/^r\.([a-z]+?)(2?)$/);
+        if(rm){if(THEMES[rm[1]])items.push({round:1,theme:rm[1],double:!!rm[2]})}
+        else if(by[t]){items.push(by[t]);found++}
+      });
+      if(!found){msg.textContent='Listen i linket kunne ikke hentes.';return}
       var l=lists.filter(function(x){return x.name===name})[0];
-      if(l)l.songs=songs;else lists.push({id:uid(),name:name,songs:songs});
+      if(l)l.songs=items;else lists.push({id:uid(),name:name,songs:items});
       saveLists();
       try{history.replaceState(null,'',location.pathname)}catch(e){}
-      msg.textContent='Listen '+name+' med '+nSongs(songs.length)+' er gemt på denne enhed.'+(songs.length<ids.length?' '+(ids.length-songs.length)+' kunne ikke findes.':'');
+      msg.textContent='Listen '+name+' med '+nSongs(found)+' er gemt på denne enhed.'+(found<ids.length?' '+(ids.length-found)+' kunne ikke findes.':'');
     }).catch(function(){msg.textContent='Listen kunne ikke hentes. Tjek nettet, og åbn linket igen.'});
   })();
 
@@ -362,12 +426,13 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
   var quizList=null,opts={ordermode:'shuffle',startmode:'random'};
   function drawPick(){
     var box=$('picklist');box.textContent='';
-    var usable=lists.filter(function(l){return l.songs.length});
+    var usable=lists.filter(function(l){return songsOf(l).length});
     $('pickempty').hidden=!!usable.length;
     usable.forEach(function(l){box.appendChild(listButton(l,function(){
       quizList=l;
+      var rounds=l.songs.filter(function(x){return x.round}).length;
       $('setupname').textContent=l.name||'Liste uden navn';
-      $('setupcount').textContent=nSongs(l.songs.length);
+      $('setupcount').textContent=nSongs(songsOf(l).length)+(rounds?' i '+rounds+(rounds===1?' runde':' runder'):'');
       $('startmsg').hidden=true;
       drawTeamEdit();show('setup');
     }))});
@@ -393,12 +458,34 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
     });
   });
 
-  /* ---------- quiz: spil ---------- */
-  var songs=[],idx=0,L=1,startAt=0,reversed=false;
-  var ctx=null,buf=null,src=null,loadToken=0;
+  /* ---------- quiz: forløb ---------- */
+  /* rounds: [{theme,double}]; steps: [{r:rundeindeks, n:nummer i runden, songs:[1 eller 2 sange]}] */
+  var rounds=[],steps=[],idx=0,L=1,step=null,showRounds=false;
+  var ctx=null,src=null,bus=null,hallIR=null,loadToken=0,playToken=0;
   var POINTS=[20,15,12,10,8,6,5,4,3,2];
-  function worth(){return POINTS[L-1]||1}
-  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x}}
+  function theme(){return rounds[step.r].theme}
+  function worth(){return (POINTS[L-1]||1)*(rounds[step.r].double?2:1)}
+
+  function buildQuiz(){
+    var groups=[],g=null;
+    quizList.songs.forEach(function(x){
+      if(x.round){g={theme:x.theme,double:!!x.double,songs:[]};groups.push(g)}
+      else{if(!g){g={theme:'plain',double:false,songs:[]};groups.push(g)}g.songs.push(x)}
+    });
+    groups=groups.filter(function(x){return x.songs.length});
+    showRounds=quizList.songs.some(function(x){return x.round});
+    rounds=[];steps=[];
+    groups.forEach(function(gr,ri){
+      rounds.push({theme:gr.theme,double:gr.double});
+      var s=gr.songs.slice(),n=0;
+      if(gr.theme==='mash'){
+        for(var i=0;i<s.length;i+=2)steps.push({r:ri,n:n++,songs:s.slice(i,i+2)});
+      }else{
+        if(opts.ordermode==='shuffle')shuffle(s);
+        s.forEach(function(x){steps.push({r:ri,n:n++,songs:[x]})});
+      }
+    });
+  }
 
   $('start').addEventListener('click',function(){
     try{
@@ -407,33 +494,64 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
       if(ctx.state==='suspended')ctx.resume();
       try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
     }catch(e){$('startmsg').hidden=false;$('startmsg').textContent='Browseren kan ikke afspille lyd her. Prøv at åbne siden i Safari.';return}
-    teams.forEach(function(t){t.score=0});saveTeams();
-    songs=quizList.songs.slice();if(opts.ordermode==='shuffle')shuffle(songs);idx=0;
-    show('game');newSong();
+    teams.forEach(function(t){t.score=0;t.joker=false});saveTeams();
+    buildQuiz();idx=0;enter();
   });
+
+  function enter(){
+    step=steps[idx];
+    var newRound=idx===0||steps[idx-1].r!==step.r;
+    if(showRounds&&newRound){
+      var rd=rounds[step.r],t=THEMES[rd.theme];
+      var count=steps.filter(function(s){return s.r===step.r}).length;
+      $('roundno').textContent='Runde '+(step.r+1)+' af '+rounds.length;
+      $('roundname').textContent=t.name;
+      $('rounddesc').textContent=t.desc;
+      $('roundextra').textContent=(rd.double?'Dobbelt point i denne runde. ':'')+count+(count===1?' opgave.':' opgaver.');
+      show('round');
+    }else{show('game');newSong()}
+  }
+  $('roundgo').addEventListener('click',function(){show('game');newSong()});
 
   function drawTeams(target,withButtons){
     target.textContent='';
     var list=withButtons?teams:teams.slice().sort(function(a,b){return b.score-a.score});
-    list.forEach(function(tm){
+    var canJoker=withButtons&&theme()!=='plain'&&theme()!=='mash';
+    list.forEach(function(tm,i){
       var r=el('div','team');
       r.appendChild(el('span','n',tm.name||'Hold'));
       if(withButtons){
+        var half=step.halved[i],give=half?Math.ceil(worth()/2):worth();
+        if(canJoker){
+          var j=el('button',half?'on':null,'Joker');j.type='button';j.disabled=!!tm.joker;
+          j.setAttribute('aria-label','Brug jokeren for '+tm.name);
+          j.addEventListener('click',function(){tm.joker=true;step.halved[i]=true;step.plain=true;saveTeams();drawLen()});
+          r.appendChild(j);
+        }
         var minus=el('button',null,'−1');minus.type='button';
         minus.setAttribute('aria-label','Træk 1 point fra '+tm.name);
         minus.addEventListener('click',function(){tm.score-=1;saveTeams();drawTeams($('teams'),true)});
-        var plus=el('button','primary','+'+worth());plus.type='button';
-        plus.setAttribute('aria-label','Giv '+worth()+' point til '+tm.name);
-        plus.addEventListener('click',function(){tm.score+=worth();saveTeams();drawTeams($('teams'),true)});
+        var plus=el('button','primary','+'+give);plus.type='button';
+        plus.setAttribute('aria-label','Giv '+give+' point til '+tm.name);
+        plus.addEventListener('click',function(){tm.score+=give;saveTeams();drawTeams($('teams'),true)});
         r.appendChild(minus);r.appendChild(plus);
       }
       r.appendChild(el('span','s',tm.score));target.appendChild(r);
     });
+    if(withButtons)$('jokerhelp').hidden=!canJoker;
   }
 
+  function variantText(){
+    if(step.plain)return 'uden benspænd';
+    var t=theme();
+    if(t==='speed')return step.n%2?'i dobbelt fart':'i halv fart';
+    if(t==='plain')return '';
+    return THEMES[t].name.toLowerCase();
+  }
   function drawLen(){
     $('len').textContent=L;
     $('worth').textContent=worth();
+    $('variant').textContent=variantText();
     var tk=$('ticks');tk.textContent='';
     var n=Math.max(10,L);
     for(var i=1;i<=n;i++){tk.appendChild(el('i',i<=L?'f':null))}
@@ -441,122 +559,190 @@ input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5p
   }
 
   function newSong(){
-    stop();buf=null;L=1;reversed=false;
-    $('rev').classList.remove('on');$('rev').setAttribute('aria-pressed','false');$('revlabel').hidden=true;
+    stop();L=1;step.halved={};step.plain=false;step.tracks=null;
     $('answer').hidden=true;$('whole').hidden=true;$('reveal').hidden=false;
-    $('songno').textContent='Sang '+(idx+1);
-    $('songof').textContent=(idx+1)+' af '+songs.length;
-    $('next').textContent=idx===songs.length-1?'Afslut quizzen':'Næste sang';
+    $('roundlabel').textContent=showRounds?'Runde '+(step.r+1)+' · '+THEMES[theme()].name+(rounds[step.r].double?' · dobbelt point':''):'';
+    $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1);
+    $('songof').textContent=(idx+1)+' af '+steps.length;
+    $('next').textContent=idx===steps.length-1?'Afslut quizzen':(steps[idx+1].r!==step.r&&showRounds?'Næste runde':'Næste sang');
     drawLen();
-    var my=++loadToken,f=songs[idx];
+    var my=++loadToken,st=step;
     $('play').disabled=true;$('more').disabled=true;
-    $('status').textContent='Henter sangen …';
-    fetch('https://itunes.apple.com/lookup?country=dk&id='+encodeURIComponent(f.id))
-    .then(function(r){return r.json()}).then(function(d){
-      var u=d.results&&d.results[0]&&d.results[0].previewUrl;
-      if(!u)throw new Error('no preview');
-      return fetch(u);
-    }).then(function(r){return r.arrayBuffer()}).then(function(ab){
-      return new Promise(function(res,rej){ctx.decodeAudioData(ab,res,rej)});
-    }).then(function(b){
+    $('status').textContent='Henter …';
+    Promise.all(st.songs.map(function(f){
+      return fetch('https://itunes.apple.com/lookup?country=dk&id='+encodeURIComponent(f.id))
+      .then(function(r){return r.json()}).then(function(d){
+        var u=d.results&&d.results[0]&&d.results[0].previewUrl;
+        if(!u)throw new Error('no preview');
+        return fetch(u);
+      }).then(function(r){return r.arrayBuffer()}).then(function(ab){
+        return new Promise(function(res,rej){ctx.decodeAudioData(ab,res,rej)});
+      }).then(function(b){
+        var ch=[];for(var i=0;i<300;i++)ch.push(Math.random());
+        /* plads til det længste klip: 10 sek. i dobbelt fart */
+        var room=Math.max(0,b.duration-21);
+        return {buf:b,start:opts.startmode==='begin'?0:Math.random()*room,chop:ch};
+      });
+    })).then(function(tr){
       if(my!==loadToken)return;
-      buf=b;
-      startAt=opts.startmode==='begin'?0:Math.random()*(b.duration-12);
-      startAt=Math.max(0,Math.min(startAt,b.duration-12));
+      st.tracks=tr;
       $('status').textContent='';
       $('play').disabled=false;$('more').disabled=false;
     }).catch(function(){
       if(my!==loadToken)return;
-      $('status').textContent='Sangen kunne ikke hentes. Tjek at telefonen er på nettet, eller gå til næste sang.';
+      $('status').textContent='Sangen kunne ikke hentes. Tjek at telefonen er på nettet, eller gå videre.';
     });
   }
 
+  /* ---------- lyd ---------- */
+  function chan(buf,c){return buf.getChannelData(Math.min(c,buf.numberOfChannels-1))}
+  function segment(tr,n,chopped){
+    var buf=tr.buf,sr=buf.sampleRate,out=[new Float32Array(n),new Float32Array(n)],c,i;
+    if(!chopped){
+      var s0=Math.max(0,Math.min(Math.floor(tr.start*sr),buf.length-n));
+      for(c=0;c<2;c++)out[c].set(chan(buf,c).subarray(s0,s0+n));
+      return out;
+    }
+    var pn=Math.floor(0.25*sr),count=Math.ceil(n/pn),fade=Math.floor(0.004*sr);
+    var pos=tr.chop.slice(0,count).sort(function(a,b){return a-b});
+    pos.forEach(function(p,k){
+      var from=Math.floor(p*(buf.length-pn)),to=k*pn,m=Math.min(pn,n-to);
+      for(c=0;c<2;c++){
+        var d=chan(buf,c),o=out[c];
+        for(i=0;i<m;i++){
+          var g=i<fade?i/fade:(i>pn-fade?(pn-i)/fade:1);
+          o[to+i]=d[from+i]*g;
+        }
+      }
+    });
+    return out;
+  }
+  function level(seg){
+    var sum=0,n=seg[0].length,i;
+    for(i=0;i<n;i++)sum+=seg[0][i]*seg[0][i]+seg[1][i]*seg[1][i];
+    var rms=Math.sqrt(sum/(2*n||1));
+    return rms<0.0005?0:Math.min(6,0.12/rms);
+  }
+  function hall(){
+    if(hallIR)return hallIR;
+    var sr=ctx.sampleRate,n=Math.floor(sr*2.8);hallIR=ctx.createBuffer(2,n,sr);
+    for(var c=0;c<2;c++){
+      var d=hallIR.getChannelData(c);
+      for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+    }
+    return hallIR;
+  }
+  function roomChain(c,from,to,kind){
+    if(kind==='echo'){
+      from.connect(to);
+      var dl=c.createDelay(1),fb=c.createGain(),wet=c.createGain();
+      dl.delayTime.value=0.27;fb.gain.value=0.5;wet.gain.value=0.6;
+      from.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(to);
+    }else{
+      var cv=c.createConvolver(),w=c.createGain();
+      cv.buffer=hall();w.gain.value=0.35;
+      from.connect(cv);cv.connect(w);w.connect(to);
+    }
+  }
   function stop(){
+    playToken++;
     if(src){try{src.onended=null;src.stop()}catch(e){}src=null}
+    if(bus){try{bus.disconnect()}catch(e){}bus=null}
   }
 
-  /* Grove lydfiltre, ikke ægte instrumentspor. Returnerer den node, kilden skal kobles til. */
-  var sound='all';
-  function biquads(type,freq,dest){
-    var a=ctx.createBiquadFilter(),b=ctx.createBiquadFilter();
-    a.type=b.type=type;a.frequency.value=b.frequency.value=freq;a.Q.value=b.Q.value=0.7;
-    a.connect(b);b.connect(dest);return a;
-  }
-  function soundChain(dest){
-    if(sound==='all')return dest;
-    var boost=ctx.createGain();boost.connect(dest);
-    if(sound==='low'){boost.gain.value=2.5;return biquads('lowpass',160,boost)}
-    if(sound==='high'){boost.gain.value=3;return biquads('highpass',5000,boost)}
-    /* side: venstre minus højre fjerner det, der ligger midt i lydbilledet */
-    if(buf.numberOfChannels<2)return dest;
-    boost.gain.value=1.6;
-    var inp=ctx.createGain(),split=ctx.createChannelSplitter(2);
-    var l=ctx.createGain(),r=ctx.createGain();r.gain.value=-1;
-    inp.connect(split);split.connect(l,0);split.connect(r,1);
-    var sum=ctx.createGain();sum.channelCount=1;sum.channelCountMode='explicit';
-    l.connect(sum);r.connect(sum);sum.connect(boost);
-    return inp;
-  }
-  $('soundmode').addEventListener('click',function(e){
-    var b=e.target.closest('button');if(!b)return;
-    sound=b.dataset.v;
-    Array.prototype.forEach.call(this.children,function(c){c.classList.toggle('on',c===b)});
-  });
-
-  function playClip(len,off){
-    if(!buf)return;
+  /* Spiller len sekunders lyttetid af den aktuelle opgave. plain = uden benspænd. */
+  function playClip(len,plain){
+    if(!step.tracks)return;
     stop();
     if(ctx.state==='suspended')ctx.resume();
-    var sr=buf.sampleRate;
-    len=Math.min(len,buf.duration-off);
-    var g=ctx.createGain(),now=ctx.currentTime;
-    g.gain.setValueAtTime(0,now);
-    g.gain.linearRampToValueAtTime(1,now+0.015);
-    g.gain.setValueAtTime(1,now+Math.max(0.02,len-0.03));
-    g.gain.linearRampToValueAtTime(0,now+len);
-    g.connect(ctx.destination);
-    var s=ctx.createBufferSource();
-    var out=g;g=soundChain(g);
-    if(reversed){
-      var n=Math.floor(len*sr),s0=Math.floor(off*sr);
-      var seg=ctx.createBuffer(buf.numberOfChannels,n,sr);
-      for(var c=0;c<buf.numberOfChannels;c++){
-        var d=seg.getChannelData(c);
-        d.set(buf.getChannelData(c).subarray(s0,s0+n));
-        Array.prototype.reverse.call(d);
+    var t=plain?'plain':theme(),sr=ctx.sampleRate;
+    var rate=t==='speed'?(step.n%2?2:0.5):1;
+    var n=Math.floor(Math.min(len*rate,28)*sr),c,i;
+    var segs=step.tracks.map(function(tr){return segment(tr,Math.min(n,tr.buf.length),t==='chop')});
+    var seg=segs[0];n=seg[0].length;
+    if(segs.length>1){
+      var b=segs[1],m=Math.min(n,b[0].length),ga=level(seg),gb=level(b),peak=0;
+      for(c=0;c<2;c++)for(i=0;i<n;i++){
+        var v=seg[c][i]*ga+(i<m?b[c][i]*gb:0);seg[c][i]=v;
+        if(v>peak)peak=v;else if(-v>peak)peak=-v;
       }
-      s.buffer=seg;s.connect(g);s.start(0);
-    }else{
-      s.buffer=buf;s.connect(g);s.start(0,off,len);
+      if(peak>0.95){var k=0.95/peak;for(c=0;c<2;c++)for(i=0;i<n;i++)seg[c][i]*=k}
     }
-    src=s;
+    var edge=Math.floor(0.012*sr);
+    for(c=0;c<2;c++){var d=seg[c];for(i=0;i<edge&&i<n;i++){d[i]*=i/edge;d[n-1-i]*=i/edge}}
+
+    var my=playToken,pre=t==='preecho'?'echo':(t==='precave'?'cave':null);
     $('status').textContent='Spiller …';
-    s.onended=function(){if(src===s){src=null;$('status').textContent=''}};
+    if(!pre){output(seg);return}
+    /* Omvendt rum: vend klippet, læg rummet på, og vend resultatet tilbage */
+    var OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    var off=new OC(2,n+Math.floor(2.8*sr),sr),ob=off.createBuffer(2,n,sr);
+    for(c=0;c<2;c++){Array.prototype.reverse.call(seg[c]);ob.getChannelData(c).set(seg[c])}
+    var os=off.createBufferSource();os.buffer=ob;
+    roomChain(off,os,off.destination,pre);os.start(0);
+    off.oncomplete=function(e){
+      if(my!==playToken)return;
+      var r=e.renderedBuffer,res=[],pk=0,j,ch;
+      for(ch=0;ch<2;ch++){
+        var x=new Float32Array(r.getChannelData(ch));Array.prototype.reverse.call(x);res.push(x);
+        for(j=0;j<x.length;j++){var a=x[j]<0?-x[j]:x[j];if(a>pk)pk=a}
+      }
+      if(pk>0.95){for(ch=0;ch<2;ch++)for(j=0;j<res[ch].length;j++)res[ch][j]*=0.95/pk}
+      output(res);
+    };
+    off.startRendering();
+
+    function output(data){
+      var ab=ctx.createBuffer(2,data[0].length,sr);
+      for(var q=0;q<2;q++){
+        if(t==='rev')Array.prototype.reverse.call(data[q]);
+        ab.getChannelData(q).set(data[q]);
+      }
+      var raw=ctx.createBufferSource();raw.buffer=ab;raw.playbackRate.value=rate;
+      bus=ctx.createGain();bus.connect(ctx.destination);
+      var node=raw;
+      if(t==='wall'||t==='water'){
+        var water=t==='water',f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter(),up=ctx.createGain();
+        f1.type=f2.type='lowpass';f1.frequency.value=f2.frequency.value=water?420:140;
+        f1.Q.value=water?4:0.7;f2.Q.value=0.7;up.gain.value=water?1.4:3;
+        raw.connect(f1);f1.connect(f2);f2.connect(up);node=up;
+        if(water){
+          var lfo=ctx.createOscillator(),depth=ctx.createGain();
+          lfo.frequency.value=0.8;depth.gain.value=170;
+          lfo.connect(depth);depth.connect(f1.frequency);lfo.start();
+          raw.addEventListener('ended',function(){try{lfo.stop()}catch(e){}});
+        }
+      }
+      if(t==='side'){
+        /* venstre minus højre fjerner det, der ligger midt i lydbilledet */
+        var split=ctx.createChannelSplitter(2),l=ctx.createGain(),r=ctx.createGain(),sum=ctx.createGain();
+        r.gain.value=-1;sum.channelCount=1;sum.channelCountMode='explicit';sum.gain.value=1.6;
+        raw.connect(split);split.connect(l,0);split.connect(r,1);l.connect(sum);r.connect(sum);node=sum;
+      }
+      node.connect(bus);
+      src=raw;raw.start(0);
+      raw.onended=function(){if(src===raw){src=null;$('status').textContent=''}};
+    }
   }
 
-  $('play').addEventListener('click',function(){playClip(L,startAt)});
-  $('more').addEventListener('click',function(){L+=1;drawLen();playClip(L,startAt)});
-  $('rev').addEventListener('click',function(){
-    reversed=!reversed;
-    this.classList.toggle('on',reversed);this.setAttribute('aria-pressed',String(reversed));
-    $('revlabel').hidden=!reversed;
-  });
+  $('play').addEventListener('click',function(){playClip(L,step.plain)});
+  $('more').addEventListener('click',function(){L+=1;drawLen();playClip(L,step.plain)});
   $('reveal').addEventListener('click',function(){
-    var f=songs[idx];
-    $('answer').textContent=f.artist+' - '+f.title;$('answer').hidden=false;
+    $('answer').textContent=step.songs.map(function(f){return f.artist+' - '+f.title}).join('  +  ');
+    $('answer').hidden=false;
     this.hidden=true;$('whole').hidden=false;
   });
   $('whole').addEventListener('click',function(){
     if(src){stop();$('status').textContent='';return}
-    var was=reversed;reversed=false;playClip(30,startAt);reversed=was;
+    playClip(20,true);
   });
   function finish(){
-    stop();loadToken++;buf=null;
+    stop();loadToken++;
     drawTeams($('final'),false);show('end');
   }
   $('next').addEventListener('click',function(){
     stop();idx+=1;
-    if(idx>=songs.length)finish();else{newSong();window.scrollTo(0,0)}
+    if(idx>=steps.length)finish();else enter();
   });
   $('quit').addEventListener('click',finish);
 })();
