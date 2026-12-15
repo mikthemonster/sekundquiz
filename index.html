@@ -69,6 +69,9 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 .team button{flex:none;min-height:44px;min-width:44px;padding:8px 12px}
 .roundrow{border-top:1.5px solid var(--brass);padding-top:10px;margin-top:6px}
 .roundrow select{flex:1}
+.line select{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:8px 12px;font-weight:600}
 .status{min-height:1.45em}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){button{transition:background .12s,border-color .12s}}
@@ -93,8 +96,32 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   <button type="button" class="back" data-go="home">‹ Forside</button>
   <h1>Lister</h1>
   <div id="listlist" class="stack"></div>
-  <button id="newlist" type="button" class="primary">Ny liste</button>
+  <div class="row">
+    <button id="newlist" type="button" class="primary">Ny liste</button>
+    <button id="go-make" type="button">Lav en quiz for mig</button>
+  </div>
   <div id="sharedlists" class="stack"></div>
+</section>
+
+<!-- PLANLÆG: LAV EN QUIZ FOR MIG -->
+<section id="v-make" hidden>
+  <button type="button" class="back" data-go="lists">‹ Lister</button>
+  <h1>Lav en quiz for mig</h1>
+  <div class="panel">
+    <h2><label for="makecount">Antal runder</label></h2>
+    <select id="makecount">
+      <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option>
+      <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+    </select>
+    <h2><label for="makeper">Sange pr. runde</label></h2>
+    <select id="makeper">
+      <option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option>
+    </select>
+    <p class="small muted">Sangene trækkes tilfældigt fra de puljer, du vælger for hver runde. Ingen sang kommer med to gange.</p>
+  </div>
+  <div id="makerounds" class="stack" style="gap:20px"></div>
+  <button id="makego" type="button" class="primary big">Lav quizzen</button>
+  <p id="makemsg" class="small muted" role="status"></p>
 </section>
 
 <!-- PLANLÆG: ÉN LISTE -->
@@ -306,11 +333,12 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   function saveTeams(){store('sekundquiz.teams',teams)}
 
   /* ---------- visninger ---------- */
-  var VIEWS=['home','lists','edit','pick','setup','round','game','end'];
+  var VIEWS=['home','lists','make','edit','pick','setup','round','game','end'];
   function show(v){
     VIEWS.forEach(function(n){$('v-'+n).hidden=n!==v});
     if(v==='lists')drawLists();
     if(v==='pick')drawPick();
+    if(v==='make')drawMake();
     window.scrollTo(0,0);
   }
   document.addEventListener('click',function(e){
@@ -344,6 +372,85 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   $('newlist').addEventListener('click',function(){
     var l={id:uid(),name:'Liste '+(lists.length+1),songs:[]};
     lists.push(l);saveLists();openEdit(l);
+  });
+
+  /* ---------- planlæg: lav en quiz for mig ---------- */
+  /* Sangpuljer er tekstfiler i mappen pools/ i samme format som de fælles lister. */
+  var pools=[],makeRounds=[];     /* makeRounds: [{theme:'random'|benspænd, pools:{puljeindeks:true}}] */
+  fetch('pools/index.txt',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+    var files=t.split(/\r?\n/).map(function(x){return x.trim()}).filter(function(x){return /^[\w.-]+\.txt$/.test(x)});
+    return Promise.all(files.map(function(f){
+      return fetch('pools/'+f,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).catch(function(){return ''});
+    }));
+  }).then(function(texts){
+    pools=texts.map(parseText).filter(function(l){return l.name&&l.songs.length});
+    drawMake();
+  }).catch(function(){});
+  $('go-make').addEventListener('click',function(){$('makemsg').textContent='';show('make')});
+  function drawMake(){
+    var n=+$('makecount').value;
+    while(makeRounds.length<n){
+      var prev=makeRounds[makeRounds.length-1];
+      makeRounds.push({theme:'random',pools:prev?JSON.parse(JSON.stringify(prev.pools)):{}});
+    }
+    makeRounds.length=n;
+    $('makego').disabled=!pools.length;
+    if(!pools.length)$('makemsg').textContent='Sangpuljerne er ikke hentet endnu. Tjek nettet, og prøv igen om lidt.';
+    var box=$('makerounds');box.textContent='';
+    makeRounds.forEach(function(r,i){
+      var p=el('div','panel');
+      p.appendChild(el('h2',null,'Runde '+(i+1)));
+      var lab=el('label','small muted','Benspænd');lab.htmlFor='make-theme-'+i;p.appendChild(lab);
+      var sel=el('select');sel.id='make-theme-'+i;
+      var o=el('option',null,'Tilfældigt benspænd');o.value='random';sel.appendChild(o);
+      THEME_ORDER.forEach(function(k){var x=el('option',null,THEMES[k].name);x.value=k;sel.appendChild(x)});
+      sel.value=r.theme;
+      sel.addEventListener('change',function(){r.theme=sel.value});
+      p.appendChild(sel);
+      p.appendChild(el('p','small muted','Sange fra (vælg en eller flere puljer)'));
+      var chips=el('div','chips');
+      pools.forEach(function(pl,j){
+        var b=el('button',r.pools[j]?'on':null,pl.name);b.type='button';
+        b.setAttribute('aria-pressed',String(!!r.pools[j]));
+        b.addEventListener('click',function(){r.pools[j]=!r.pools[j];$('makemsg').textContent='';drawMake()});
+        chips.appendChild(b);
+      });
+      p.appendChild(chips);box.appendChild(p);
+    });
+  }
+  $('makecount').addEventListener('change',drawMake);
+  $('makego').addEventListener('click',function(){
+    var per=+$('makeper').value,used={},usedThemes={},items=[],short=[],names=[],i;
+    for(i=0;i<makeRounds.length;i++){
+      if(!pools.some(function(pl,j){return makeRounds[i].pools[j]})){
+        $('makemsg').textContent='Vælg mindst én sangpulje til runde '+(i+1)+'.';return;
+      }
+      if(makeRounds[i].theme!=='random')usedThemes[makeRounds[i].theme]=true;
+    }
+    makeRounds.forEach(function(r,ri){
+      var cand=[],t=r.theme;
+      pools.forEach(function(pl,j){
+        if(!r.pools[j])return;
+        if(names.indexOf(pl.name)<0)names.push(pl.name);
+        cand=cand.concat(pl.songs);
+      });
+      if(t==='random'){
+        /* helst et benspænd, quizzen ikke har i forvejen */
+        var all=THEME_ORDER.filter(function(k){return k!=='plain'});
+        var free=all.filter(function(k){return !usedThemes[k]});
+        if(!free.length)free=all;
+        t=free[Math.floor(Math.random()*free.length)];
+        usedThemes[t]=true;
+      }
+      shuffle(cand);
+      var n=t==='mash'?per+per%2:per,got=0;      /* To på én gang skal have et lige antal */
+      items.push({round:1,theme:t,double:false});
+      cand.forEach(function(sng){if(got<n&&!used[sng.id]){used[sng.id]=true;items.push(sng);got++}});
+      if(got<n)short.push(ri+1);
+    });
+    var l={id:uid(),name:names.join(' + ')+', '+makeRounds.length+(makeRounds.length===1?' runde':' runder'),songs:items};
+    lists.push(l);saveLists();openEdit(l);
+    if(short.length)$('results').textContent='Der var ikke sange nok i puljerne til runde '+short.join(', ')+'. Tilføj selv flere, eller vælg flere puljer.';
   });
 
   /* ---------- planlæg: én liste ---------- */
