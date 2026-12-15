@@ -1020,8 +1020,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     if(ctx.state==='suspended')ctx.resume();
     var t=plain?'plain':theme(),sr=ctx.sampleRate;
     var rate=t==='speed'?(step.n%2?2:0.5):1;
-    /* Skæv plade: ± 6 halvtoner, 2,5 bølger pr. sekund */
-    var wobUp=Math.pow(2,6/12),wobHz=2.5,wobMid=(wobUp+1/wobUp)/2,wobAmp=(wobUp-1/wobUp)/2;
+    /* Skæv plade: ± 3 halvtoner, 2,5 bølger pr. sekund */
+    var wobUp=Math.pow(2,3/12),wobHz=2.5,wobMid=(wobUp+1/wobUp)/2,wobAmp=(wobUp-1/wobUp)/2;
     if(t==='wobble')rate=wobMid;
     var n=Math.floor(Math.min(len*rate,28)*sr),c,i;
     /* toEnd: fra klippets startsted og resten af smagsprøven */
@@ -1076,8 +1076,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       var node=raw;
       if(t==='wall'||t==='water'){
         var water=t==='water',f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter(),up=ctx.createGain();
-        f1.type=f2.type='lowpass';f1.frequency.value=f2.frequency.value=water?420:140;
-        f1.Q.value=water?4:0.7;f2.Q.value=0.7;up.gain.value=water?1.4:3;
+        f1.type=f2.type='lowpass';f1.frequency.value=f2.frequency.value=water?420:280;
+        f1.Q.value=water?4:0.7;f2.Q.value=0.7;up.gain.value=water?1.4:2;
         raw.connect(f1);f1.connect(f2);f2.connect(up);node=up;
         if(water){
           var lfo=ctx.createOscillator(),depth=ctx.createGain();
