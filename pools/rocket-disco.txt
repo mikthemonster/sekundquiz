@@ -1,4 +1,5 @@
 navn: Rocket - Disco
+gruppe: Mine
 1121329085 The Trammps - Disco Inferno
 1445669633 Bee Gees - Stayin' Alive
 1443160098 Diana Ross - Upside Down

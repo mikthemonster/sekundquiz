@@ -1,4 +1,5 @@
 navn: 10'erne
+gruppe: Standard
 413623677 Adele - Rolling In the Deep
 403037927 Adele - Someone Like You
 919628212 Pharrell Williams - Happy (Oktoberfest Mix)

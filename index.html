@@ -305,6 +305,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       line=line.trim();var m;
       if(!line||line.charAt(0)==='#')return;
       if((m=line.match(/^navn:\s*(.+)$/i)))l.name=m[1];
+      else if((m=line.match(/^gruppe:\s*(.+)$/i)))l.group=m[1];
       else if((m=line.match(/^runde:\s*([a-z]+)(\s+x2)?$/i))){if(THEMES[m[1].toLowerCase()])l.songs.push({round:1,theme:m[1].toLowerCase(),double:!!m[2]})}
       else if((m=line.match(/^(\d+)\s+(.+)$/))){
         var p=m[2].indexOf(' - ');
@@ -410,14 +411,23 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       num.addEventListener('change',function(){r.per=+num.value});
       p.appendChild(num);
       p.appendChild(el('p','small muted','Sange fra (vælg en eller flere puljer)'));
-      var chips=el('div','chips');
-      pools.forEach(function(pl,j){
-        var b=el('button',r.pools[j]?'on':null,pl.name);b.type='button';
-        b.setAttribute('aria-pressed',String(!!r.pools[j]));
-        b.addEventListener('click',function(){r.pools[j]=!r.pools[j];$('makemsg').textContent='';drawMake()});
-        chips.appendChild(b);
+      /* puljerne vises gruppevis: "Mine" først, så "Standard", så eventuelle andre */
+      var groups=[];
+      pools.forEach(function(pl){var gname=pl.group||'Standard';if(groups.indexOf(gname)<0)groups.push(gname)});
+      groups.sort(function(a,b){return (a==='Mine'?0:a==='Standard'?1:2)-(b==='Mine'?0:b==='Standard'?1:2)});
+      groups.forEach(function(gname){
+        if(groups.length>1)p.appendChild(el('p','small brass',gname));
+        var chips=el('div','chips');
+        pools.forEach(function(pl,j){
+          if((pl.group||'Standard')!==gname)return;
+          var b=el('button',r.pools[j]?'on':null,pl.name);b.type='button';
+          b.setAttribute('aria-pressed',String(!!r.pools[j]));
+          b.addEventListener('click',function(){r.pools[j]=!r.pools[j];$('makemsg').textContent='';drawMake()});
+          chips.appendChild(b);
+        });
+        p.appendChild(chips);
       });
-      p.appendChild(chips);box.appendChild(p);
+      box.appendChild(p);
     });
   }
   $('makecount').addEventListener('change',drawMake);

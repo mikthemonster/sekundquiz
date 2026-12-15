@@ -1,4 +1,5 @@
 navn: Rocket - Funky
+gruppe: Mine
 1445870658 The Avener - Fade Out Lines
 1646553918 Oliver Cheatham - Get Down Saturday Night
 294361430 Simply Red - Something Got Me Started

@@ -1,4 +1,5 @@
 navn: 70'erne
+gruppe: Standard
 1440816837 ABBA - Dancing Queen
 1422648821 ABBA - Mamma Mia
 6781027645 Queen - Bohemian Rhapsody

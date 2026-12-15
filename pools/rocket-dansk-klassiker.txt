@@ -1,4 +1,5 @@
 navn: Rocket - Dansk Klassiker
+gruppe: Mine
 1163250625 Nik & Jay - Hot!
 1050675369 Kim Larsen - De Smukke Unge Mennesker (Remastered)
 986446902 Dodo & The Dodos - Vågner i Natten

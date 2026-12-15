@@ -1,4 +1,5 @@
 navn: Nytårs bingo
+gruppe: Mine
 1440824104 ABBA - Happy New Year
 1440894548 U2 - New Year's Day
 1626386038 Medina - Som Stjernerne
