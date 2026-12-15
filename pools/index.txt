@@ -23,3 +23,6 @@ rocket-klub-dance.txt
 rocket-rnb.txt
 rocket-latino-rnb.txt
 rocket-skaeve.txt
+rocket-chill-house.txt
+rocket-techno-classics.txt
+rocket-fede-men-stille.txt
