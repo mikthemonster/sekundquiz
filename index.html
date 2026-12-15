@@ -71,6 +71,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 .turnbox .who{font-family:var(--display);font-weight:800;font-size:22px;overflow-wrap:anywhere}
 .turnbox .row{display:flex;gap:8px;flex-wrap:wrap}
 .turnbox .row button{flex:1}
+.bonusrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bonusrow button{min-height:44px;padding:8px 12px}
 .turnbox .hint{font-weight:700;color:var(--brass)}
 .team .n{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
 .team .no{color:var(--muted);font-variant-numeric:tabular-nums;min-width:22px;font-size:15px}
@@ -282,6 +284,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     <div class="head"><h2>Point</h2><span class="small muted">Rigtigt svar nu giver <b id="worth" class="brass">20</b></span></div>
     <div id="turnbox" class="turnbox" hidden></div>
     <div id="teams" class="stack"></div>
+    <p class="small muted" id="bonushelp"></p>
     <p class="small muted" id="jokerhelp">Joker: holdet hører klippet uden benspænd, men får kun halve point for sangen. Én joker pr. hold.</p>
   </div>
 
@@ -738,6 +741,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   var POINTS=[20,15,12,10,8,6,5,4,3,2];
   /* benspændet for den aktuelle sang; i en Blandet-runde har hver sang sit eget */
   function theme(){return step.theme||rounds[step.r].theme}
+  /* titlen giver sangens værdi; kan holdet også kunstneren, er der en lille bonus */
+  function bonus(){return 3*(rounds[step.r].double?2:1)}
   function worth(){return (POINTS[L-1]||1)*(rounds[step.r].double?2:1)}
 
   function buildQuiz(){
@@ -830,7 +835,19 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       }
       r.appendChild(el('span','s',tm.score));target.appendChild(r);
     });
+    if(withButtons&&!turns){
+      var br=el('div','bonusrow');
+      br.appendChild(el('span','small muted','Kunstnerbonus'));
+      teams.forEach(function(tm,i){
+        var b=el('button',step.bonus[i]?'given':null,(tm.name||'Hold')+' +'+bonus());b.type='button';
+        b.setAttribute('aria-label','Giv '+bonus()+' point i kunstnerbonus til '+tm.name);
+        b.addEventListener('click',function(){tm.score+=bonus();step.bonus[i]=true;saveTeams();drawTeams($('teams'),true)});
+        br.appendChild(b);
+      });
+      target.appendChild(br);
+    }
     if(withButtons){
+      $('bonushelp').textContent='Titlen giver point. Kan holdet også kunstneren, giver det '+bonus()+' ekstra.';
       $('jokerhelp').hidden=!turns&&!canJoker;
       $('jokerhelp').textContent=turns?'Butik: holdet med turen kan købe for sine point. Prisen betales, uanset om svaret er rigtigt, og man kan ikke købe for mere, end man har. En joker fjerner benspændet for holdets eget forsøg.'
         :'Joker: holdet hører klippet uden benspænd, men får kun halve point for sangen. Én joker pr. hold.';
@@ -860,14 +877,16 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     box.appendChild(el('p','small muted',(step.last?step.last+' ':'')+(own?'Kun de må svare. De bestemmer selv, om klippet skal være længere, og de har ét gæt.':'De må gætte, passe eller bede om 1 sek. mere.')));
     var row=el('div','row');
     /* i Dobbeltsengen gives der point pr. sang, og der spilles videre, til begge er gættet */
-    btn(row,'Rigtigt +'+pts,'primary',function(){
+    function right(p){
       step.found+=1;
-      if(step.found>=step.songs.length){give(i,pts);return}
-      tm.score+=pts;step.given[i]=true;
-      step.last=tm.name+' gættede den ene sang og fik '+pts+' point. Én sang mangler.';
+      if(step.found>=step.songs.length){give(i,p);return}
+      tm.score+=p;step.given[i]=true;
+      step.last=tm.name+' gættede den ene sang og fik '+p+' point. Én sang mangler.';
       if(!own)step.turn=(i+1)%n;
       redraw();
-    });
+    }
+    btn(row,'Titel +'+pts,'primary',function(){right(pts)});
+    btn(row,'Titel og kunstner +'+(pts+bonus()),'primary',function(){right(pts+bonus())});
     function onward(what){
       if(own){
         if(n>1)step.phase='steal';else{step.phase='done';step.msg='Ingen point for denne sang.'}
@@ -930,7 +949,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 
   function newSong(){
     stop();L=1;step.halved={};step.given={};step.plain=false;step.tracks=null;
-    step.turn=idx%teams.length;step.phase='turn';step.last='';step.msg='';step.hints={};step.found=0;
+    step.turn=idx%teams.length;step.phase='turn';step.last='';step.msg='';step.hints={};step.found=0;step.bonus={};
     $('answer').hidden=true;$('reveal').hidden=false;
     $('roundlabel').textContent=showRounds?'Runde '+(step.r+1)+' · '+THEMES[rounds[step.r].theme].name+(rounds[step.r].double?' · dobbelt point':''):'';
     $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1)+' af '+steps.length;
