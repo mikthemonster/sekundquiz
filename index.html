@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sekundquiz</title>
-<meta name="claude:search" content="Sekundquiz er en musikquiz til fester, hvor man gætter en sang ud fra et klip, der starter på ét sekund og bliver ét sekund længere for hvert forsøg. Quizværten vælger lydfiler fra sin telefon eller computer, afspiller klip forlæns eller baglæns, viser svaret og giver point til hold. Mørk, julegrøn side med store knapper til mobil. Også kendt som gæt en sang, intro-quiz eller name that tune.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -24,28 +23,31 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:17px;line-height:1.45;-webkit-text-size-adjust:100%}
-main{max-width:520px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:20px}
-h1{font-family:var(--display);font-weight:800;font-size:34px;line-height:1.05;margin:0;text-wrap:balance}
+main{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+section{display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--display);font-weight:800;font-size:34px;line-height:1.05;margin:0;text-wrap:balance;overflow-wrap:anywhere}
 h2{font-family:var(--display);font-weight:600;font-size:20px;margin:0}
 p{margin:0}
 .muted{color:var(--muted)}
 .small{font-size:15px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
-button,.filebtn{font:inherit;font-weight:700;color:var(--text);background:transparent;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;min-height:52px;cursor:pointer;touch-action:manipulation;text-align:center}
-button:focus-visible,.filebtn:focus-within,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.stack{display:flex;flex-direction:column;gap:8px}
+button{font:inherit;font-weight:700;color:var(--text);background:transparent;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;min-height:52px;cursor:pointer;touch-action:manipulation;text-align:center}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 button:disabled{opacity:.4;cursor:default}
 .primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .big{font-size:21px;min-height:72px}
 .on{background:var(--brass);border-color:var(--brass);color:#1a1606}
+.back{align-self:flex-start;min-height:44px;padding:8px 14px;font-weight:600;color:var(--muted)}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row>*{flex:1 1 140px}
-.filebtn{display:block;position:relative;overflow:hidden}
-.filebtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 input[type=text]{font:inherit;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:12px;width:100%;min-width:0}
-ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
-.teamedit{display:flex;gap:8px;align-items:center}
-.teamedit input{flex:1}
-.teamedit button{min-height:46px;padding:8px 14px;flex:none}
+.line{display:flex;gap:8px;align-items:center}
+.line input{flex:1}
+.line button{min-height:46px;padding:8px 14px;flex:none}
+.listbtn{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--panel)}
+.listbtn span:first-child{min-width:0;overflow-wrap:anywhere}
+.listbtn span:last-child{color:var(--muted);font-weight:400;font-size:15px;flex:none}
 .seg{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{flex:1;border:0;border-radius:0;min-height:46px;padding:8px;font-weight:600}
 .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
@@ -56,10 +58,11 @@ ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
 .ticks i{width:18px;height:8px;border-radius:4px;background:var(--line)}
 .ticks i.f{background:var(--brass)}
 .answer{font-family:var(--display);font-weight:600;font-size:24px;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
-.team{display:flex;align-items:center;gap:10px}
+.team{display:flex;align-items:center;gap:8px}
 .team .n{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.team .no{color:var(--muted);font-variant-numeric:tabular-nums;min-width:22px;font-size:15px}
 .team .s{font-family:var(--display);font-weight:800;font-size:26px;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
-.team button{flex:none;min-height:46px;padding:8px 14px}
+.team button{flex:none;min-height:44px;min-width:44px;padding:8px 12px}
 .status{min-height:1.45em}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){button{transition:background .12s,border-color .12s}}
@@ -68,52 +71,96 @@ ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
 <body>
 <main>
 
-<!-- OPSÆTNING -->
-<section id="setup" style="display:flex;flex-direction:column;gap:20px">
+<!-- FORSIDE -->
+<section id="v-home">
   <div>
     <h1>Sekundquiz</h1>
     <p class="muted">Gæt sangen på ét sekund. Eller to. Eller tre.</p>
   </div>
+  <button id="go-quiz" type="button" class="primary big">Start en quiz</button>
+  <button id="go-plan" type="button" class="big">Planlæg lister</button>
+  <p id="homemsg" class="small muted" hidden></p>
+</section>
+
+<!-- PLANLÆG: ALLE LISTER -->
+<section id="v-lists" hidden>
+  <button type="button" class="back" data-go="home">‹ Forside</button>
+  <h1>Lister</h1>
+  <div id="listlist" class="stack"></div>
+  <button id="newlist" type="button" class="primary">Ny liste</button>
+</section>
+
+<!-- PLANLÆG: ÉN LISTE -->
+<section id="v-edit" hidden>
+  <button type="button" class="back" data-go="lists">‹ Lister</button>
+  <div class="stack">
+    <label class="small muted" for="listname">Listens navn</label>
+    <input id="listname" type="text" autocomplete="off">
+  </div>
 
   <div class="panel">
-    <h2>Sange</h2>
-    <p class="small muted">Søg på kunstner eller titel, og tryk på en sang for at lægge den i quizzen. Klippene er Apples 30 sekunders smagsprøver, så telefonen skal være på nettet.</p>
-    <form id="searchform" class="teamedit">
-      <input id="q" type="text" placeholder="F.eks. Wham Last Christmas" autocomplete="off" enterkeyhint="search">
+    <h2>Tilføj sang</h2>
+    <form id="searchform" class="line">
+      <input id="q" type="text" placeholder="Kunstner eller titel" autocomplete="off" enterkeyhint="search" aria-label="Søg efter sang">
       <button type="submit" class="primary">Søg</button>
     </form>
-    <div id="results" style="display:flex;flex-direction:column;gap:6px"></div>
-    <p id="filecount" class="small muted">Ingen sange valgt endnu.</p>
-    <div id="chosen" style="display:flex;flex-direction:column;gap:6px"></div>
-    <div class="seg" id="ordermode">
-      <button type="button" data-o="shuffle" class="on">Bland rækkefølgen</button>
-      <button type="button" data-o="list">Spil som på listen</button>
-    </div>
+    <div id="results" class="stack small"></div>
+  </div>
+
+  <div class="panel">
+    <div class="head"><h2>Sange på listen</h2><span class="count" id="songcount"></span></div>
+    <div id="chosen" class="stack"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Brug listen på en anden enhed</h2>
     <button id="copylink" type="button">Lav link til listen</button>
     <input id="linkbox" type="text" readonly hidden aria-label="Link til listen">
     <p id="linkmsg" class="small muted" hidden></p>
   </div>
 
+  <button id="dellist" type="button">Slet listen</button>
+</section>
+
+<!-- QUIZ: VÆLG LISTE -->
+<section id="v-pick" hidden>
+  <button type="button" class="back" data-go="home">‹ Forside</button>
+  <h1>Vælg liste</h1>
+  <div id="picklist" class="stack"></div>
+  <p id="pickempty" class="muted" hidden>Der er ingen lister med sange endnu. Lav en under Planlæg lister.</p>
+</section>
+
+<!-- QUIZ: HOLD OG VALG -->
+<section id="v-setup" hidden>
+  <button type="button" class="back" data-go="pick">‹ Vælg liste</button>
+  <div>
+    <h1 id="setupname"></h1>
+    <p class="muted" id="setupcount"></p>
+  </div>
   <div class="panel">
     <h2>Hold</h2>
-    <div id="teamedit" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div id="teamedit" class="stack"></div>
     <button id="addteam" type="button">Tilføj hold</button>
   </div>
-
   <div class="panel">
+    <h2>Rækkefølge</h2>
+    <div class="seg" id="ordermode">
+      <button type="button" data-v="shuffle" class="on">Blandet</button>
+      <button type="button" data-v="list">Som på listen</button>
+    </div>
     <h2>Klippet starter</h2>
     <div class="seg" id="startmode">
-      <button type="button" data-m="random" class="on">Et tilfældigt sted</button>
-      <button type="button" data-m="begin">Fra smagsprøvens start</button>
+      <button type="button" data-v="random" class="on">Et tilfældigt sted</button>
+      <button type="button" data-v="begin">Fra smagsprøvens start</button>
     </div>
     <p class="small muted">Slå lydløs-knappen på siden af telefonen fra, ellers kan klippene være uden lyd.</p>
   </div>
-
-  <button id="start" type="button" class="primary big" disabled>Start quizzen</button>
+  <button id="start" type="button" class="primary big">Start quizzen</button>
+  <p id="startmsg" class="small muted" hidden></p>
 </section>
 
-<!-- SPIL -->
-<section id="game" hidden style="display:flex;flex-direction:column;gap:20px">
+<!-- QUIZ: SPIL -->
+<section id="v-game" hidden>
   <div class="head">
     <h2 id="songno">Sang 1</h2>
     <span class="count" id="songof"></span>
@@ -140,97 +187,111 @@ ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
 
   <div class="panel">
     <div class="head"><h2>Point</h2><span class="small muted">Rigtigt svar nu giver <b id="worth" style="color:var(--brass)">20</b></span></div>
-    <div id="teams" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div id="teams" class="stack"></div>
   </div>
 
   <button id="next" type="button" class="big">Næste sang</button>
+  <button id="quit" type="button" class="back">Stop quizzen</button>
 </section>
 
-<!-- SLUT -->
-<section id="end" hidden style="display:flex;flex-direction:column;gap:20px">
+<!-- QUIZ: SLUT -->
+<section id="v-end" hidden>
   <h1>Quizzen er slut</h1>
-  <div class="panel"><div id="final" style="display:flex;flex-direction:column;gap:10px"></div></div>
-  <button id="again" type="button">Ny quiz</button>
+  <div class="panel"><div id="final" class="stack"></div></div>
+  <button type="button" data-go="home">Til forsiden</button>
 </section>
 
 </main>
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)};
-  var KEY='sekundquiz.teams';
-  var teams=[{name:'Hold 1',score:0},{name:'Hold 2',score:0}];
-  try{var t=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(t)&&t.length)teams=t}catch(e){}
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(teams))}catch(e){}}
+  function load(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+  function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+  function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+  function nSongs(n){return n+(n===1?' sang':' sange')}
 
-  var songs=[],idx=0,L=1,startAt=0,reversed=false,mode='random';
-  var ctx=null,buf=null,src=null,loadToken=0;
-
-  /* ---------- opsætning ---------- */
-  function drawTeamEdit(){
-    var box=$('teamedit');box.textContent='';
-    teams.forEach(function(tm,i){
-      var r=document.createElement('div');r.className='teamedit';
-      var inp=document.createElement('input');inp.type='text';inp.id='team-name-'+i;inp.value=tm.name;
-      inp.setAttribute('aria-label','Navn på hold '+(i+1));
-      inp.addEventListener('input',function(){tm.name=inp.value;save()});
-      var del=document.createElement('button');del.type='button';del.textContent='Fjern';
-      del.disabled=teams.length<2;
-      del.addEventListener('click',function(){teams.splice(i,1);save();drawTeamEdit()});
-      r.appendChild(inp);r.appendChild(del);box.appendChild(r);
-    });
+  /* ---------- data ---------- */
+  var lists=load('sekundquiz.lists',null);
+  if(!Array.isArray(lists)){
+    lists=[];
+    var old=load('sekundquiz.songs',null);   /* liste fra den første udgave */
+    if(Array.isArray(old)&&old.length)lists.push({id:uid(),name:'Min liste',songs:old});
   }
-  $('addteam').addEventListener('click',function(){teams.push({name:'Hold '+(teams.length+1),score:0});save();drawTeamEdit()});
-  drawTeamEdit();
+  function saveLists(){store('sekundquiz.lists',lists)}
+  saveLists();
 
-  var SKEY='sekundquiz.songs';
-  try{var sv=JSON.parse(localStorage.getItem(SKEY));if(Array.isArray(sv))songs=sv}catch(e){}
-  function saveSongs(){try{localStorage.setItem(SKEY,JSON.stringify(songs))}catch(e){}}
-  function songRow(s,label,fn){
-    var r=document.createElement('div');r.className='team';
-    var n=document.createElement('span');n.className='n small';n.textContent=s.artist+' - '+s.title;
-    var b=document.createElement('button');b.type='button';b.textContent=label;
-    b.addEventListener('click',fn);
-    r.appendChild(n);r.appendChild(b);return r;
+  var teams=load('sekundquiz.teams',null);
+  if(!Array.isArray(teams)||!teams.length)teams=[{name:'Hold 1',score:0},{name:'Hold 2',score:0}];
+  function saveTeams(){store('sekundquiz.teams',teams)}
+
+  /* ---------- visninger ---------- */
+  var VIEWS=['home','lists','edit','pick','setup','game','end'];
+  function show(v){
+    VIEWS.forEach(function(n){$('v-'+n).hidden=n!==v});
+    if(v==='lists')drawLists();
+    if(v==='pick')drawPick();
+    if(v==='home')$('homemsg').hidden=true;
+    window.scrollTo(0,0);
   }
-  function drawChosen(){
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-go]');if(b)show(b.dataset.go);
+  });
+  $('go-plan').addEventListener('click',function(){show('lists')});
+  $('go-quiz').addEventListener('click',function(){show('pick')});
+
+  function listButton(l,fn){
+    var b=el('button','listbtn');b.type='button';
+    b.appendChild(el('span',null,l.name||'Liste uden navn'));
+    b.appendChild(el('span',null,nSongs(l.songs.length)));
+    b.addEventListener('click',fn);return b;
+  }
+
+  /* ---------- planlæg: alle lister ---------- */
+  function drawLists(){
+    var box=$('listlist');box.textContent='';
+    if(!lists.length)box.appendChild(el('p','muted','Du har ingen lister endnu.'));
+    lists.forEach(function(l){box.appendChild(listButton(l,function(){openEdit(l)}))});
+  }
+  $('newlist').addEventListener('click',function(){
+    var l={id:uid(),name:'Liste '+(lists.length+1),songs:[]};
+    lists.push(l);saveLists();openEdit(l);
+  });
+
+  /* ---------- planlæg: én liste ---------- */
+  var cur=null,delArmed=false;
+  function openEdit(l){
+    cur=l;
+    $('listname').value=l.name;
+    $('results').textContent='';$('q').value='';
+    $('linkbox').hidden=true;$('linkmsg').hidden=true;
+    disarmDelete();
+    drawSongs();show('edit');
+  }
+  $('listname').addEventListener('input',function(){if(cur){cur.name=this.value;saveLists()}});
+
+  function smallBtn(text,label,fn,disabled){
+    var b=el('button',null,text);b.type='button';b.setAttribute('aria-label',label);
+    b.disabled=!!disabled;b.addEventListener('click',fn);return b;
+  }
+  function drawSongs(){
     var box=$('chosen');box.textContent='';
-    songs.forEach(function(s,i){
-      box.appendChild(songRow(s,'Fjern',function(){songs.splice(i,1);saveSongs();drawChosen()}));
+    $('songcount').textContent=cur.songs.length||'';
+    if(!cur.songs.length){box.appendChild(el('p','small muted','Listen er tom. Søg ovenfor, og tryk Tilføj.'));return}
+    cur.songs.forEach(function(s,i){
+      var name=s.artist+' - '+s.title;
+      var r=el('div','team');
+      r.appendChild(el('span','no',(i+1)+'.'));
+      r.appendChild(el('span','n small',name));
+      r.appendChild(smallBtn('▲','Flyt '+name+' op',function(){move(i,-1)},i===0));
+      r.appendChild(smallBtn('▼','Flyt '+name+' ned',function(){move(i,1)},i===cur.songs.length-1));
+      r.appendChild(smallBtn('✕','Fjern '+name,function(){cur.songs.splice(i,1);saveLists();drawSongs()}));
+      box.appendChild(r);
     });
-    $('filecount').textContent=songs.length?songs.length+(songs.length===1?' sang i quizzen:':' sange i quizzen:'):'Ingen sange valgt endnu.';
-    $('start').disabled=!songs.length;
   }
-  drawChosen();
-
-  /* Listen kan sendes mellem enheder som et link: #l=id,id,id */
-  var order='shuffle';
-  $('ordermode').addEventListener('click',function(e){
-    var b=e.target.closest('button');if(!b)return;
-    order=b.dataset.o;
-    Array.prototype.forEach.call(this.children,function(c){c.classList.toggle('on',c===b)});
-  });
-  $('copylink').addEventListener('click',function(){
-    var msg=$('linkmsg'),box=$('linkbox');msg.hidden=false;
-    if(!songs.length){msg.textContent='Læg først sange på listen.';return}
-    var url=location.href.split('#')[0]+'#l='+songs.map(function(s){return s.id}).join(',');
-    box.value=url;box.hidden=false;box.focus();box.select();
-    msg.textContent='Åbn linket på telefonen, så ligger listen klar dér. Send det f.eks. til dig selv.';
-    try{navigator.clipboard.writeText(url).then(function(){msg.textContent='Linket er kopieret. Åbn det på telefonen, så ligger listen klar dér.'},function(){})}catch(e){}
-  });
-  (function(){
-    var m=location.hash.match(/^#l=(\d+(?:,\d+)*)$/);if(!m)return;
-    var ids=m[1].split(',');
-    $('filecount').textContent='Henter listen …';
-    fetch('https://itunes.apple.com/lookup?country=dk&id='+ids.join(','))
-    .then(function(r){return r.json()}).then(function(d){
-      var by={};(d.results||[]).forEach(function(x){if(x.trackId)by[x.trackId]={id:x.trackId,artist:x.artistName,title:x.trackName}});
-      var list=ids.map(function(i){return by[i]}).filter(Boolean);
-      if(list.length){songs=list;saveSongs()}
-      try{history.replaceState(null,'',location.pathname)}catch(e){}
-      drawChosen();
-      if(list.length<ids.length)$('filecount').textContent+=' ('+(ids.length-list.length)+' kunne ikke findes)';
-    }).catch(function(){drawChosen();$('filecount').textContent='Listen kunne ikke hentes. Tjek nettet, og åbn linket igen.'});
-  })();
+  function move(i,d){
+    var a=cur.songs,x=a[i];a[i]=a[i+d];a[i+d]=x;saveLists();drawSongs();
+  }
 
   $('searchform').addEventListener('submit',function(e){
     e.preventDefault();
@@ -243,20 +304,92 @@ ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
       if(!hits.length){box.textContent='Ingen sange fundet. Prøv andre søgeord.';return}
       hits.forEach(function(x){
         var s={id:x.trackId,artist:x.artistName,title:x.trackName};
-        box.appendChild(songRow(s,'Tilføj',function(){
-          if(!songs.some(function(o){return o.id===s.id})){songs.push(s);saveSongs();drawChosen()}
-          box.textContent='';$('q').value='';
-        }));
+        var r=el('div','team');
+        r.appendChild(el('span','n',s.artist+' - '+s.title+(x.collectionName?' ('+x.collectionName+')':'')));
+        var b=el('button',null,'Tilføj');b.type='button';
+        b.addEventListener('click',function(){
+          if(!cur.songs.some(function(o){return o.id===s.id})){cur.songs.push(s);saveLists();drawSongs()}
+          box.textContent='';$('q').value='';$('q').focus();
+        });
+        r.appendChild(b);box.appendChild(r);
       });
-    }).catch(function(){box.textContent='Søgningen fejlede. Tjek at telefonen er på nettet, og prøv igen.'});
+    }).catch(function(){box.textContent='Søgningen fejlede. Tjek at du er på nettet, og prøv igen.'});
   });
 
-  $('startmode').addEventListener('click',function(e){
-    var b=e.target.closest('button');if(!b)return;
-    mode=b.dataset.m;
-    Array.prototype.forEach.call(this.children,function(c){c.classList.toggle('on',c===b)});
+  $('copylink').addEventListener('click',function(){
+    var msg=$('linkmsg'),box=$('linkbox');msg.hidden=false;
+    if(!cur.songs.length){box.hidden=true;msg.textContent='Læg først sange på listen.';return}
+    var url=location.href.split('#')[0]+'#l='+cur.songs.map(function(s){return s.id}).join(',')+'&n='+encodeURIComponent(cur.name);
+    box.value=url;box.hidden=false;box.focus();box.select();
+    msg.textContent='Åbn linket på den anden enhed, så ligger listen klar dér. Send det f.eks. til dig selv.';
+    try{navigator.clipboard.writeText(url).then(function(){msg.textContent='Linket er kopieret. Åbn det på den anden enhed, så ligger listen klar dér.'},function(){})}catch(e){}
   });
 
+  function disarmDelete(){delArmed=false;$('dellist').textContent='Slet listen';$('dellist').classList.remove('primary')}
+  $('dellist').addEventListener('click',function(){
+    if(!delArmed){delArmed=true;this.textContent='Tryk igen for at slette listen';this.classList.add('primary');return}
+    lists=lists.filter(function(l){return l!==cur});saveLists();cur=null;show('lists');
+  });
+
+  /* ---------- liste modtaget som link: #l=id,id&n=navn ---------- */
+  (function(){
+    var m=location.hash.match(/^#l=(\d+(?:,\d+)*)(?:&n=([^&]*))?$/);if(!m)return;
+    var ids=m[1].split(','),name='Modtaget liste';
+    try{if(m[2])name=decodeURIComponent(m[2])||name}catch(e){}
+    var msg=$('homemsg');msg.hidden=false;msg.textContent='Henter listen '+name+' …';
+    fetch('https://itunes.apple.com/lookup?country=dk&id='+ids.join(','))
+    .then(function(r){return r.json()}).then(function(d){
+      var by={};(d.results||[]).forEach(function(x){if(x.trackId)by[x.trackId]={id:x.trackId,artist:x.artistName,title:x.trackName}});
+      var songs=ids.map(function(i){return by[i]}).filter(Boolean);
+      if(!songs.length){msg.textContent='Listen i linket kunne ikke hentes.';return}
+      var l=lists.filter(function(x){return x.name===name})[0];
+      if(l)l.songs=songs;else lists.push({id:uid(),name:name,songs:songs});
+      saveLists();
+      try{history.replaceState(null,'',location.pathname)}catch(e){}
+      msg.textContent='Listen '+name+' med '+nSongs(songs.length)+' er gemt på denne enhed.'+(songs.length<ids.length?' '+(ids.length-songs.length)+' kunne ikke findes.':'');
+    }).catch(function(){msg.textContent='Listen kunne ikke hentes. Tjek nettet, og åbn linket igen.'});
+  })();
+
+  /* ---------- quiz: vælg liste, hold og valg ---------- */
+  var quizList=null,opts={ordermode:'shuffle',startmode:'random'};
+  function drawPick(){
+    var box=$('picklist');box.textContent='';
+    var usable=lists.filter(function(l){return l.songs.length});
+    $('pickempty').hidden=!!usable.length;
+    usable.forEach(function(l){box.appendChild(listButton(l,function(){
+      quizList=l;
+      $('setupname').textContent=l.name||'Liste uden navn';
+      $('setupcount').textContent=nSongs(l.songs.length);
+      $('startmsg').hidden=true;
+      drawTeamEdit();show('setup');
+    }))});
+  }
+  function drawTeamEdit(){
+    var box=$('teamedit');box.textContent='';
+    teams.forEach(function(tm,i){
+      var r=el('div','line');
+      var inp=el('input');inp.type='text';inp.id='team-name-'+i;inp.value=tm.name;
+      inp.setAttribute('aria-label','Navn på hold '+(i+1));
+      inp.addEventListener('input',function(){tm.name=inp.value;saveTeams()});
+      var del=el('button',null,'Fjern');del.type='button';del.disabled=teams.length<2;
+      del.addEventListener('click',function(){teams.splice(i,1);saveTeams();drawTeamEdit()});
+      r.appendChild(inp);r.appendChild(del);box.appendChild(r);
+    });
+  }
+  $('addteam').addEventListener('click',function(){teams.push({name:'Hold '+(teams.length+1),score:0});saveTeams();drawTeamEdit()});
+  ['ordermode','startmode'].forEach(function(id){
+    $(id).addEventListener('click',function(e){
+      var b=e.target.closest('button');if(!b)return;
+      opts[id]=b.dataset.v;
+      Array.prototype.forEach.call(this.children,function(c){c.classList.toggle('on',c===b)});
+    });
+  });
+
+  /* ---------- quiz: spil ---------- */
+  var songs=[],idx=0,L=1,startAt=0,reversed=false;
+  var ctx=null,buf=null,src=null,loadToken=0;
+  var POINTS=[20,15,12,10,8,6,5,4,3,2];
+  function worth(){return POINTS[L-1]||1}
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x}}
 
   $('start').addEventListener('click',function(){
@@ -265,38 +398,28 @@ ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
       ctx=ctx||new AC();
       if(ctx.state==='suspended')ctx.resume();
       try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-    }catch(e){$('filecount').textContent='Browseren kan ikke afspille lyd her. Prøv at åbne siden i Safari.';return}
-    teams.forEach(function(t){t.score=0});save();
-    songs=songs.slice();if(order==='shuffle')shuffle(songs);idx=0;
-    $('setup').hidden=true;$('end').hidden=true;$('game').hidden=false;
-    newSong();
+    }catch(e){$('startmsg').hidden=false;$('startmsg').textContent='Browseren kan ikke afspille lyd her. Prøv at åbne siden i Safari.';return}
+    teams.forEach(function(t){t.score=0});saveTeams();
+    songs=quizList.songs.slice();if(opts.ordermode==='shuffle')shuffle(songs);idx=0;
+    show('game');newSong();
   });
-
-  /* ---------- spil ---------- */
-  function title(f){
-    return f.artist+' - '+f.title;
-  }
-  var POINTS=[20,15,12,10,8,6,5,4,3,2];
-  function worth(){return POINTS[L-1]||1}
 
   function drawTeams(target,withButtons){
     target.textContent='';
     var list=withButtons?teams:teams.slice().sort(function(a,b){return b.score-a.score});
     list.forEach(function(tm){
-      var r=document.createElement('div');r.className='team';
-      var n=document.createElement('span');n.className='n';n.textContent=tm.name||'Hold';
-      var s=document.createElement('span');s.className='s';s.textContent=tm.score;
-      r.appendChild(n);
+      var r=el('div','team');
+      r.appendChild(el('span','n',tm.name||'Hold'));
       if(withButtons){
-        var minus=document.createElement('button');minus.type='button';minus.textContent='−1';
+        var minus=el('button',null,'−1');minus.type='button';
         minus.setAttribute('aria-label','Træk 1 point fra '+tm.name);
-        minus.addEventListener('click',function(){tm.score-=1;save();drawTeams($('teams'),true)});
-        var plus=document.createElement('button');plus.type='button';plus.className='primary';plus.textContent='+'+worth();
+        minus.addEventListener('click',function(){tm.score-=1;saveTeams();drawTeams($('teams'),true)});
+        var plus=el('button','primary','+'+worth());plus.type='button';
         plus.setAttribute('aria-label','Giv '+worth()+' point til '+tm.name);
-        plus.addEventListener('click',function(){tm.score+=worth();save();drawTeams($('teams'),true)});
+        plus.addEventListener('click',function(){tm.score+=worth();saveTeams();drawTeams($('teams'),true)});
         r.appendChild(minus);r.appendChild(plus);
       }
-      r.appendChild(s);target.appendChild(r);
+      r.appendChild(el('span','s',tm.score));target.appendChild(r);
     });
   }
 
@@ -305,7 +428,7 @@ ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
     $('worth').textContent=worth();
     var tk=$('ticks');tk.textContent='';
     var n=Math.max(10,L);
-    for(var i=1;i<=n;i++){var el=document.createElement('i');if(i<=L)el.className='f';tk.appendChild(el)}
+    for(var i=1;i<=n;i++){tk.appendChild(el('i',i<=L?'f':null))}
     drawTeams($('teams'),true);
   }
 
@@ -330,7 +453,7 @@ ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
     }).then(function(b){
       if(my!==loadToken)return;
       buf=b;
-      startAt=mode==='begin'?0:Math.random()*(b.duration-12);
+      startAt=opts.startmode==='begin'?0:Math.random()*(b.duration-12);
       startAt=Math.max(0,Math.min(startAt,b.duration-12));
       $('status').textContent='';
       $('play').disabled=false;$('more').disabled=false;
@@ -344,11 +467,11 @@ ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
     if(src){try{src.onended=null;src.stop()}catch(e){}src=null}
   }
 
-  function playClip(len,fromStart){
+  function playClip(len,off){
     if(!buf)return;
     stop();
     if(ctx.state==='suspended')ctx.resume();
-    var sr=buf.sampleRate,off=fromStart;
+    var sr=buf.sampleRate;
     len=Math.min(len,buf.duration-off);
     var g=ctx.createGain(),now=ctx.currentTime;
     g.gain.setValueAtTime(0,now);
@@ -382,24 +505,23 @@ ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
     $('revlabel').hidden=!reversed;
   });
   $('reveal').addEventListener('click',function(){
-    $('answer').textContent=title(songs[idx]);$('answer').hidden=false;
+    var f=songs[idx];
+    $('answer').textContent=f.artist+' - '+f.title;$('answer').hidden=false;
     this.hidden=true;$('whole').hidden=false;
   });
   $('whole').addEventListener('click',function(){
     if(src){stop();$('status').textContent='';return}
     var was=reversed;reversed=false;playClip(30,startAt);reversed=was;
   });
+  function finish(){
+    stop();loadToken++;buf=null;
+    drawTeams($('final'),false);show('end');
+  }
   $('next').addEventListener('click',function(){
     stop();idx+=1;
-    if(idx>=songs.length){
-      loadToken++;buf=null;
-      $('game').hidden=true;$('end').hidden=false;drawTeams($('final'),false);
-    }else newSong();
-    window.scrollTo(0,0);
+    if(idx>=songs.length)finish();else{newSong();window.scrollTo(0,0)}
   });
-  $('again').addEventListener('click',function(){
-    $('end').hidden=true;$('setup').hidden=false;drawTeamEdit();window.scrollTo(0,0);
-  });
+  $('quit').addEventListener('click',finish);
 })();
 </script>
 </body>
