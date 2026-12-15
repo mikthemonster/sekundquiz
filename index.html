@@ -177,7 +177,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       <button id="addround" type="button">Tilføj runde</button>
       <button id="autorounds" type="button">Fordel automatisk</button>
     </div>
-    <p class="small muted">En runde gælder for sangene under den, indtil næste runde. Fordel automatisk deler listen i seks runder i den rækkefølge, sangene står. I Dobbeltsengen spilles sangene parvis, to og to.</p>
+    <p class="small muted">En runde gælder for sangene under den, indtil næste runde. Knappen ×2 giver dobbelt point i runden. Fordel automatisk deler listen i seks runder i den rækkefølge, sangene står. I Dobbeltsengen spilles sangene parvis, to og to.</p>
   </div>
 
   <div class="panel">
@@ -281,7 +281,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   </div>
 
   <div class="panel">
-    <div class="head"><h2>Point</h2><span class="small muted">Rigtigt svar nu giver <b id="worth" class="brass">20</b></span></div>
+    <div class="head"><h2>Point</h2><span class="small muted">Rigtigt svar nu giver <b id="worth" class="brass">20</b><span id="dblnote"></span></span></div>
     <div id="turnbox" class="turnbox" hidden></div>
     <div id="teams" class="stack"></div>
     <p class="small muted" id="bonushelp"></p>
@@ -940,6 +940,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     $('len').textContent=L;
     $('less').disabled=L<=1;
     $('worth').textContent=worth();
+    $('dblnote').textContent=rounds[step.r].double?' (dobbelt point)':'';
     $('variant').textContent=variantText();
     var tk=$('ticks');tk.textContent='';
     var n=Math.max(10,L);
