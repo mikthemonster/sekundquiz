@@ -765,8 +765,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   }
   /* titlen giver sangens værdi; kan holdet også kunstneren, er der en lille bonus */
   function bonus(){return 2*(rounds[step.r].double?2:1)}
-  /* værdien følger det længste klip, der er hørt, så −1 kun kan rette en fejl, før klippet er spillet */
-  function worth(){return (POINTS[Math.max(L,step.heard||0)-1]||1)*(rounds[step.r].double?2:1)}
+  function worth(){return (POINTS[L-1]||1)*(rounds[step.r].double?2:1)}
 
   function buildQuiz(){
     var groups=[],g=null;
@@ -1020,7 +1019,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   function newSong(){
     stop();L=1;step.halved={};step.given={};step.plain=false;step.tracks=null;
     step.turn=idx%teams.length;step.phase='turn';step.last='';step.msg='';step.hints={};step.found=0;step.bonus={};
-    step.extra=null;step.stake=-1;step.lost=0;step.heard=0;step.dtime=false;step.preOwn=false;
+    step.extra=null;step.stake=-1;step.lost=0;step.dtime=false;step.preOwn=false;
     /* sabotage og sats findes kun i runder uden benspænd */
     if(opts.playmode!=='free'&&opts.premode==='on'&&theme()==='plain')step.phase='pre';
     $('answer').hidden=true;$('reveal').hidden=false;
@@ -1227,10 +1226,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     }
   }
 
-  $('play').addEventListener('click',function(){
-    if(step.tracks&&L>step.heard){step.heard=L;drawLen()}
-    playClip(L,step.plain);
-  });
+  $('play').addEventListener('click',function(){playClip(L,step.plain)});
   /* de to knapper ændrer kun klippets længde; Spil klippet afspiller */
   $('more').addEventListener('click',function(){L+=1;drawLen()});
   $('less').addEventListener('click',function(){if(L>1){L-=1;drawLen()}});
