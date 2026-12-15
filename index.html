@@ -651,13 +651,15 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   }
 
   /* Spiller len sekunders lyttetid af den aktuelle opgave. plain = uden benspænd. */
-  function playClip(len,plain){
+  function playClip(len,plain,toEnd){
     if(!step.tracks)return;
     stop();
     if(ctx.state==='suspended')ctx.resume();
     var t=plain?'plain':theme(),sr=ctx.sampleRate;
     var rate=t==='speed'?(step.n%2?2:0.5):1;
     var n=Math.floor(Math.min(len*rate,28)*sr),c,i;
+    /* toEnd: fra klippets startsted og resten af smagsprøven */
+    if(toEnd)n=Math.min.apply(null,step.tracks.map(function(tr){return tr.buf.length-Math.floor(tr.start*sr)}));
     var segs=step.tracks.map(function(tr){return segment(tr,Math.min(n,tr.buf.length),t==='chop')});
     var seg=segs[0];n=seg[0].length;
     if(segs.length>1){
@@ -727,20 +729,27 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 
   $('play').addEventListener('click',function(){playClip(L,step.plain)});
   $('more').addEventListener('click',function(){L+=1;drawLen();playClip(L,step.plain)});
-  $('reveal').addEventListener('click',function(){
+  function reveal(){
     $('answer').textContent=step.songs.map(function(f){return f.artist+' - '+f.title}).join('  +  ');
     $('answer').hidden=false;
-    this.hidden=true;$('whole').hidden=false;
-  });
+    $('reveal').hidden=true;$('whole').hidden=false;
+  }
+  $('reveal').addEventListener('click',reveal);
   $('whole').addEventListener('click',function(){
     if(src){stop();$('status').textContent='';return}
-    playClip(20,true);
+    playClip(0,true,true);
   });
   function finish(){
     stop();loadToken++;
     drawTeams($('final'),false);show('end');
   }
   $('next').addEventListener('click',function(){
+    /* Første tryk afslører svaret og spiller sangen normalt. Andet tryk går videre. */
+    if(!step.outro&&step.tracks){
+      step.outro=true;reveal();playClip(0,true,true);
+      $('status').textContent='Spiller sangen. Tryk '+this.textContent+' igen for at gå videre.';
+      return;
+    }
     stop();idx+=1;
     if(idx>=steps.length)finish();else enter();
   });
