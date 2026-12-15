@@ -96,6 +96,16 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
   </div>
 
   <div class="panel">
+    <h2>Pladespiller-wobble</h2>
+    <div class="opts"><button id="wob" type="button" aria-pressed="false">Wobble</button></div>
+    <div class="lab"><label for="wobdepth">Udsving</label><b id="wobdepthv">± 4 halvtoner</b></div>
+    <input id="wobdepth" type="range" min="1" max="12" step="1" value="4">
+    <div class="lab"><label for="wobspeed">Tempo</label><b id="wobspeedv">0,5 bølger pr. sek.</b></div>
+    <input id="wobspeed" type="range" min="0.1" max="6" step="0.1" value="0.5">
+    <p class="small muted">Hastigheden gynger op og ned som en skæv plade, så tonehøjden og tempoet følger med. Lavt tempo giver en langsom bølge, højt tempo en vibrato.</p>
+  </div>
+
+  <div class="panel">
     <h2>Rum</h2>
     <div class="opts" id="room">
       <button type="button" data-v="off" class="on">Fra</button>
@@ -157,7 +167,7 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
   var $=function(id){return document.getElementById(id)};
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
   var ctx=null,slots={A:null,B:null},src=null,bus=null,hallIR=null;
-  var st={len:3,rate:1,crush:'off',room:'off',chop:'off',damp:'off',piece:200,rev:false};
+  var st={len:3,rate:1,crush:'off',room:'off',chop:'off',damp:'off',piece:200,rev:false,wob:false,wobdepth:4,wobspeed:0.5};
 
   window.sekundLab={slots:slots,st:st,audio:audio,stop:stop};
   function audio(){
@@ -216,6 +226,9 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
   });
   $('len').addEventListener('input',function(){st.len=+this.value;$('lenv').textContent=st.len+' sek.'});
   $('piece').addEventListener('input',function(){st.piece=+this.value;$('piecev').textContent=st.piece+' ms'});
+  $('wob').addEventListener('click',function(){st.wob=!st.wob;this.classList.toggle('on',st.wob);this.setAttribute('aria-pressed',String(st.wob))});
+  $('wobdepth').addEventListener('input',function(){st.wobdepth=+this.value;$('wobdepthv').textContent='± '+st.wobdepth+(st.wobdepth===1?' halvtone':' halvtoner')});
+  $('wobspeed').addEventListener('input',function(){st.wobspeed=+this.value;$('wobspeedv').textContent=String(st.wobspeed).replace('.',',')+' bølger pr. sek.'});
   $('rev').addEventListener('click',function(){st.rev=!st.rev;this.classList.toggle('on',st.rev);this.setAttribute('aria-pressed',String(st.rev))});
   $('newstart').addEventListener('click',function(){['A','B'].forEach(function(k){if(slots[k])slots[k].start=Math.random()})});
   $('newchop').addEventListener('click',function(){['A','B'].forEach(function(k){if(slots[k])slots[k].chop=randoms()})});
@@ -355,6 +368,15 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
 
     var raw=ctx.createBufferSource();raw.buffer=ab;raw.playbackRate.value=st.rate;
     bus=ctx.createGain();bus.connect(ctx.destination);
+    if(st.wob){
+      /* skæv plade: hastigheden svinger om den valgte hastighed, starter et tilfældigt sted i bølgen */
+      var up=Math.pow(2,st.wobdepth/12),mid=st.rate*(up+1/up)/2,amp=st.rate*(up-1/up)/2;
+      var wn=256,wave=new Float32Array(wn),ph=Math.random()*6.2832,wi;
+      for(wi=0;wi<wn;wi++)wave[wi]=mid+amp*Math.sin(ph+wi/(wn-1)*6.2832);
+      var cycles=Math.max(1,Math.ceil(m/sr/st.rate*2*st.wobspeed)+1),all=new Float32Array((wn-1)*cycles+1);
+      for(wi=0;wi<all.length;wi++)all[wi]=wave[wi%(wn-1)];
+      raw.playbackRate.setValueCurveAtTime(all,ctx.currentTime,cycles/st.wobspeed);
+    }
     var tail=0,s=raw;
     if(st.damp==='phones'){s=phonesChain(raw,bus)}
     else if(st.damp!=='off'){

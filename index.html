@@ -56,6 +56,9 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 .seg button{flex:1;border:0;border-radius:0;min-height:46px;padding:8px;font-weight:600}
 .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .count{font-variant-numeric:tabular-nums;color:var(--muted)}
+.cliphead{display:flex;align-items:center;gap:12px}
+.cliphead .secs{flex:1;min-width:0}
+.cliphead #play{flex:none;min-height:72px;font-size:19px;padding:0 18px;white-space:nowrap}
 .secs{display:flex;align-items:baseline;gap:10px}
 .secs b{font-family:var(--display);font-weight:800;font-size:88px;line-height:.9;color:var(--brass);font-variant-numeric:tabular-nums}
 .ticks{display:flex;gap:4px;flex-wrap:wrap}
@@ -242,10 +245,12 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   </div>
 
   <div class="panel">
-    <div class="secs"><b id="len">1</b><span class="muted">sek. <span id="variant"></span></span></div>
+    <div class="cliphead">
+      <div class="secs"><b id="len">1</b><span class="muted">sek. <span id="variant"></span></span></div>
+      <button id="play" type="button" class="primary">Spil klippet</button>
+    </div>
     <div class="ticks" id="ticks" aria-hidden="true"></div>
     <p class="status small muted" id="status" role="status"></p>
-    <button id="play" type="button" class="primary big">Spil klippet</button>
     <div class="line">
       <button id="less" type="button" class="sq" aria-label="1 sek. mindre">−1</button>
       <button id="more" type="button">1 sek. mere</button>
@@ -816,8 +821,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     stop();L=1;step.halved={};step.given={};step.plain=false;step.tracks=null;
     $('answer').hidden=true;$('reveal').hidden=false;
     $('roundlabel').textContent=showRounds?'Runde '+(step.r+1)+' · '+THEMES[rounds[step.r].theme].name+(rounds[step.r].double?' · dobbelt point':''):'';
-    $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1);
-    $('songof').textContent=(idx+1)+' af '+steps.length;
+    $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1)+' af '+steps.length;
+    $('songof').textContent='';
     /* Knappen nederst: første tryk viser svaret og spiller sangen, andet tryk går videre */
     step.nextLabel=idx===steps.length-1?'Afslut quizzen':(steps[idx+1].r!==step.r&&showRounds?'Næste runde':'Næste sang');
     step.outro=false;
