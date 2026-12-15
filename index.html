@@ -225,6 +225,14 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       <button type="button" data-v="own">Hver sin sang</button>
     </div>
     <p class="small muted" id="playhelp"></p>
+    <div id="prewrap" hidden>
+      <h2>Køb før klippet</h2>
+      <div class="seg" id="premode">
+        <button type="button" data-v="on" class="on">Sabotage og sats</button>
+        <button type="button" data-v="off">Slået fra</button>
+      </div>
+      <p class="small muted">Før hver sang kan et andet hold betale for at lægge et ekstra benspænd på, og holdet med turen kan købe dobbelt tid eller satse på dobbelt point.</p>
+    </div>
   </div>
   <div class="panel">
     <h2>Rækkefølge i hver runde</h2>
@@ -687,7 +695,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   })();
 
   /* ---------- quiz: vælg liste, hold og valg ---------- */
-  var quizList=null,opts={ordermode:'shuffle',startmode:'random',playmode:'free'};
+  var quizList=null,opts={ordermode:'shuffle',startmode:'random',playmode:'free',premode:'on'};
   var PLAYHELP={
     free:'Alle hold gætter på samme sang. Det hold, der først råber det rigtige svar, får pointene.',
     round:'Alle hører samme sang, men holdene skiftes til at svare. Holdet med turen må gætte, passe eller bede om 1 sek. mere. Ved forkert svar eller pas går turen videre. Næste sang starter hos det næste hold.',
@@ -725,11 +733,11 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     });
   }
   $('addteam').addEventListener('click',function(){teams.push({name:'Hold '+(teams.length+1),score:0});saveTeams();drawTeamEdit()});
-  ['ordermode','startmode','playmode'].forEach(function(id){
+  ['ordermode','startmode','playmode','premode'].forEach(function(id){
     $(id).addEventListener('click',function(e){
       var b=e.target.closest('button');if(!b)return;
       opts[id]=b.dataset.v;
-      if(id==='playmode')$('playhelp').textContent=PLAYHELP[opts.playmode];
+      if(id==='playmode'){$('playhelp').textContent=PLAYHELP[opts.playmode];$('prewrap').hidden=opts.playmode==='free'}
       Array.prototype.forEach.call(this.children,function(c){c.classList.toggle('on',c===b)});
     });
   });
@@ -741,6 +749,20 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   var POINTS=[12,10,9,8,7,6,5,4,3,2];
   /* benspændet for den aktuelle sang; i en Blandet-runde har hver sang sit eget */
   function theme(){return step.theme||rounds[step.r].theme}
+  /* Ekstra benspænd fra sabotage eller sats. Kun dem, der kan lægges oven på et andet, og aldrig oven på Tom domkirke. */
+  var SABOTAGE=4,DOUBLETIME=3;
+  function extraChoices(){
+    var base=theme(),damp={wall:1,water:1,phones:1};
+    if(base==='precave')return [];
+    return ['rev','wobble','water','wall','phones'].filter(function(k){
+      return k!==base&&!(damp[base]&&damp[k])&&!(base==='speed'&&k==='wobble');
+    });
+  }
+  function pickExtra(){var c=extraChoices();return c[Math.floor(Math.random()*c.length)]}
+  function gate(){
+    var locked=!step.tracks||step.phase==='pre';
+    $('play').disabled=locked;$('more').disabled=locked;
+  }
   /* titlen giver sangens værdi; kan holdet også kunstneren, er der en lille bonus */
   function bonus(){return 2*(rounds[step.r].double?2:1)}
   function worth(){return (POINTS[L-1]||1)*(rounds[step.r].double?2:1)}
@@ -808,7 +830,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     var turns=withButtons&&opts.playmode!=='free';
     if(target===$('teams'))drawTurn(turns);
     list.forEach(function(tm,i){
-      var mine=turns&&step.phase==='turn'&&step.turn===i;
+      var mine=turns&&(step.phase==='turn'||step.phase==='pre')&&step.turn===i;
       var r=el('div','team'+(mine?' turn':''));
       r.appendChild(el('span','n',tm.name||'Hold'));
       if(withButtons){
@@ -849,7 +871,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     if(withButtons){
       $('bonushelp').textContent='Titlen giver point. Kan holdet også kunstneren, giver det '+bonus()+' ekstra.';
       $('jokerhelp').hidden=!turns&&!canJoker;
-      $('jokerhelp').textContent=turns?'Butik: holdet med turen kan købe for sine point. Prisen betales, uanset om svaret er rigtigt, og man kan ikke købe for mere, end man har. En joker fjerner benspændet for holdets eget forsøg.'
+      $('jokerhelp').textContent=turns?'Butik: holdet med turen kan købe for sine point. Prisen betales, uanset om svaret er rigtigt, og man kan ikke købe for mere, end man har. En joker fjerner alle benspænd for holdets eget forsøg.'
         :'Joker: holdet hører klippet uden benspænd, men får kun halve point for sangen. Én joker pr. hold.';
     }
   }
@@ -863,17 +885,56 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     function redraw(){saveTeams();drawLen()}
     function give(k,pts,text){teams[k].score+=pts;step.given[k]=true;step.phase='done';step.msg=teams[k].name+' fik '+pts+' point'+(text||'')+'.';redraw()}
     if(step.phase==='done'){box.appendChild(el('p','who',step.msg));return}
+    if(step.phase==='pre'){
+      var can=extraChoices().length>0;
+      box.appendChild(el('p','who',tm.name+' har turen'));
+      if(step.extra)box.appendChild(el('p','hint',(step.stake===i?tm.name+' satser: ':'Sabotage: ')+'ekstra benspænd '+THEMES[step.extra].name+(step.stake===i?', og rigtigt svar giver dobbelt point.':'.')));
+      if(step.dtime)box.appendChild(el('p','hint','Dobbelt tid: hvert sekund varer to.'));
+      if(can&&n>1){
+        box.appendChild(el('p','small muted','1. De andre hold: sabotage lægger et tilfældigt ekstra benspænd på sangen. Pris '+SABOTAGE+' point.'));
+        var sab=el('div','row');
+        teams.forEach(function(o,k){
+          if(k===i)return;
+          var b=el('button',null,o.name+' −'+SABOTAGE);b.type='button';
+          b.disabled=!!step.extra||step.preOwn||o.score<SABOTAGE;
+          b.setAttribute('aria-label',o.name+' saboterer '+tm.name+' for '+SABOTAGE+' point');
+          b.addEventListener('click',function(){o.score-=SABOTAGE;step.extra=pickExtra();redraw()});
+          sab.appendChild(b);
+        });
+        box.appendChild(sab);
+      }
+      box.appendChild(el('p','small muted',(can&&n>1?'2. ':'')+tm.name+' ('+tm.score+' point) kan købe dobbelt tid'+(can?' eller satse: et tilfældigt ekstra benspænd og dobbelt point, men et forkert svar koster sangens værdi.':'.')));
+      var mine=el('div','row');
+      var dt=el('button',null,'Dobbelt tid −'+DOUBLETIME);dt.type='button';
+      dt.disabled=step.dtime||tm.score<DOUBLETIME;
+      dt.addEventListener('click',function(){tm.score-=DOUBLETIME;step.dtime=true;step.preOwn=true;redraw()});
+      mine.appendChild(dt);
+      if(can){
+        var sats=el('button',null,'Sats');sats.type='button';
+        sats.disabled=!!step.extra;
+        sats.addEventListener('click',function(){step.extra=pickExtra();step.stake=i;step.preOwn=true;redraw()});
+        mine.appendChild(sats);
+      }
+      box.appendChild(mine);
+      var go=el('div','row');
+      btn(go,'Start klippet','primary',function(){step.phase='turn';gate();redraw()});
+      box.appendChild(go);
+      return;
+    }
     if(step.phase==='steal'){
       var half=Math.ceil(worth()/2);
       box.appendChild(el('p','who','De andre må stjæle'));
-      box.appendChild(el('p','small muted',tm.name+' svarede forkert. Det første hold med det rigtige svar får '+half+' point.'));
+      box.appendChild(el('p','small muted',tm.name+' svarede forkert'+(step.lost?' og mistede '+step.lost+' point på satsningen':'')+'. Det første hold med det rigtige svar får '+half+' point.'));
       var sr=el('div','row');
       teams.forEach(function(o,k){if(k!==i)btn(sr,o.name+' +'+half,'primary',function(){give(k,half,' for at stjæle sangen')})});
       box.appendChild(sr);
       return;
     }
-    var pts=step.halved[i]?Math.ceil(worth()/2):worth();
+    var staked=step.stake===i;
+    var pts=(step.halved[i]?Math.ceil(worth()/2):worth())*(staked?2:1);
     box.appendChild(el('p','who',tm.name+' har turen'));
+    if(staked)box.appendChild(el('p','hint',tm.name+' har satset: dobbelt point ved rigtigt svar, men et forkert svar koster '+Math.min(tm.score,worth())+' point.'));
+    if(step.dtime)box.appendChild(el('p','hint','Dobbelt tid: hvert sekund varer to.'));
     box.appendChild(el('p','small muted',(step.last?step.last+' ':'')+(own?'Kun de må svare. De bestemmer selv, om klippet skal være længere, og de har ét gæt.':'De må gætte, passe eller bede om 1 sek. mere.')));
     var row=el('div','row');
     /* i Dobbeltsengen gives der point pr. sang, og der spilles videre, til begge er gættet */
@@ -888,6 +949,10 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     btn(row,'Titel +'+pts,'primary',function(){right(pts)});
     btn(row,'Titel og kunstner +'+(pts+bonus()),'primary',function(){right(pts+bonus())});
     function onward(what){
+      if(staked&&what!=='passede'){
+        var loss=Math.min(tm.score,worth());tm.score-=loss;step.stake=-1;
+        what+=' og mistede '+loss+' point på satsningen';step.lost=loss;
+      }
       if(own){
         if(n>1)step.phase='steal';else{step.phase='done';step.msg='Ingen point for denne sang.'}
       }else{
@@ -907,7 +972,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     var first=(String(song.artist||'').match(/[0-9A-Za-zÀ-ÿ]/)||[''])[0].toUpperCase();
     var words=title?title.split(/\s+/).length:0;
     var goods=[];
-    if(theme()!=='plain')goods.push({key:'joker',label:'Joker',price:5,off:step.plain});
+    if(theme()!=='plain'||step.extra)goods.push({key:'joker',label:'Joker',price:5,off:step.plain});
     goods.push({key:'year',label:'Årstal',price:2,off:!tr||!tr.year,text:'Sangen udkom i '+(tr&&tr.year)+'.'});
     goods.push({key:'letter',label:'Første bogstav',price:2,off:!first,text:'Kunstnerens navn begynder med '+first+'.'});
     goods.push({key:'words',label:'Antal ord',price:2,off:!words,text:'Titlen har '+words+(words===1?' ord.':' ord.')});
@@ -932,9 +997,10 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   function variantText(){
     if(step.plain)return 'uden benspænd';
     var t=theme();
-    if(t==='speed')return step.n%2?'i dobbelt fart':'i halv fart';
-    if(t==='plain')return '';
-    return THEMES[t].name.toLowerCase();
+    if(t==='speed')return (step.n%2?'i dobbelt fart':'i halv fart')+(step.extra?' + '+THEMES[step.extra].name.toLowerCase():'');
+    var x=step.extra?THEMES[step.extra].name.toLowerCase():'';
+    if(t==='plain')return x;
+    return THEMES[t].name.toLowerCase()+(x?' + '+x:'');
   }
   function drawLen(){
     $('len').textContent=L;
@@ -951,6 +1017,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   function newSong(){
     stop();L=1;step.halved={};step.given={};step.plain=false;step.tracks=null;
     step.turn=idx%teams.length;step.phase='turn';step.last='';step.msg='';step.hints={};step.found=0;step.bonus={};
+    step.extra=null;step.stake=-1;step.lost=0;step.dtime=false;step.preOwn=false;
+    if(opts.playmode!=='free'&&opts.premode==='on')step.phase='pre';
     $('answer').hidden=true;$('reveal').hidden=false;
     $('roundlabel').textContent=showRounds?'Runde '+(step.r+1)+' · '+THEMES[rounds[step.r].theme].name+(rounds[step.r].double?' · dobbelt point':''):'';
     $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1)+' af '+steps.length;
@@ -984,7 +1052,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       st.tracks=tr;
       drawTeams($('teams'),true);
       $('status').textContent='';
-      $('play').disabled=false;$('more').disabled=false;
+      gate();
     }).catch(function(){
       if(my!==loadToken)return;
       $('status').textContent='Sangen kunne ikke hentes. Tjek at telefonen er på nettet, eller gå videre.';
@@ -1076,13 +1144,16 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     stop();
     if(ctx.state==='suspended')ctx.resume();
     var t=plain?'plain':theme(),sr=ctx.sampleRate;
+    /* x er det ekstra benspænd fra sabotage eller sats; en joker fjerner begge */
+    var x=plain?null:step.extra,has=function(k){return t===k||x===k};
+    var damp=has('phones')?'phones':(has('water')?'water':(has('wall')?'wall':null));
     var rate=t==='speed'?(step.n%2?2:0.5):1;
     /* Skæv plade: ± 3 halvtoner, 2,5 bølger pr. sekund */
     var wobUp=Math.pow(2,3/12),wobHz=2.5,wobMid=(wobUp+1/wobUp)/2,wobAmp=(wobUp-1/wobUp)/2;
-    if(t==='wobble')rate=wobMid;
+    if(has('wobble'))rate=wobMid;
     /* i halv fart tælles sekunderne i sangen, så klippet varer dobbelt så længe at høre */
     /* Tom domkirke får også dobbelt tid, fordi genklangen er svær at gætte ud fra */
-    var n=Math.floor(Math.min(len*Math.max(rate,1)*(t==='precave'?2:1),28)*sr),c,i;
+    var n=Math.floor(Math.min(len*Math.max(rate,1)*(t==='precave'?2:1)*(step.dtime?2:1),28)*sr),c,i;
     /* toEnd: fra klippets startsted og resten af smagsprøven */
     if(toEnd)n=Math.min.apply(null,step.tracks.map(function(tr){return tr.buf.length-Math.floor(tr.start*sr)}));
     var segs=step.tracks.map(function(tr){return segment(tr,Math.min(n,tr.buf.length),t==='chop')});
@@ -1122,19 +1193,19 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     function output(data){
       var ab=ctx.createBuffer(2,data[0].length,sr);
       for(var q=0;q<2;q++){
-        if(t==='rev')Array.prototype.reverse.call(data[q]);
+        if(has('rev'))Array.prototype.reverse.call(data[q]);
         ab.getChannelData(q).set(data[q]);
       }
       var raw=ctx.createBufferSource();raw.buffer=ab;raw.playbackRate.value=rate;
       bus=ctx.createGain();bus.connect(ctx.destination);
-      if(t==='wobble'){
+      if(has('wobble')){
         var wn=64,ph=Math.random()*6.2832,cycles=Math.ceil(data[0].length/sr*wobHz)+1,curve=new Float32Array((wn-1)*cycles+1),wi;
         for(wi=0;wi<curve.length;wi++)curve[wi]=wobMid+wobAmp*Math.sin(ph+wi/(wn-1)*6.2832);
         raw.playbackRate.setValueCurveAtTime(curve,ctx.currentTime,cycles/wobHz);
       }
       var node=raw;
-      if(t==='wall'||t==='water'){
-        var water=t==='water',f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter(),up=ctx.createGain();
+      if(damp==='wall'||damp==='water'){
+        var water=damp==='water',f1=ctx.createBiquadFilter(),f2=ctx.createBiquadFilter(),up=ctx.createGain();
         f1.type=f2.type='lowpass';f1.frequency.value=f2.frequency.value=water?420:280;
         f1.Q.value=water?4:0.7;f2.Q.value=0.7;up.gain.value=water?1.4:2;
         raw.connect(f1);f1.connect(f2);f2.connect(up);node=up;
@@ -1145,7 +1216,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
           raw.addEventListener('ended',function(){try{lfo.stop()}catch(e){}});
         }
       }
-      if(t==='phones')node=phonesChain(raw,bus);
+      if(damp==='phones')node=phonesChain(raw,bus);
       node.connect(bus);
       src=raw;raw.start(0);
       raw.onended=function(){if(src===raw){src=null;$('status').textContent=''}};
