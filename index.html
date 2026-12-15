@@ -879,7 +879,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   function variantText(){
     if(step.plain)return 'uden benspænd';
     var t=theme();
-    if(t==='speed')return step.n%2?'i dobbelt fart':'i halv fart';
+    if(t==='speed')return step.n%2?'i dobbelt fart':'i halv fart, så det varer '+2*L+' sek.';
     if(t==='plain')return '';
     return THEMES[t].name.toLowerCase();
   }
@@ -1023,7 +1023,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     /* Skæv plade: ± 3 halvtoner, 2,5 bølger pr. sekund */
     var wobUp=Math.pow(2,3/12),wobHz=2.5,wobMid=(wobUp+1/wobUp)/2,wobAmp=(wobUp-1/wobUp)/2;
     if(t==='wobble')rate=wobMid;
-    var n=Math.floor(Math.min(len*rate,28)*sr),c,i;
+    /* i halv fart tælles sekunderne i sangen, så klippet varer dobbelt så længe at høre */
+    var n=Math.floor(Math.min(len*Math.max(rate,1),28)*sr),c,i;
     /* toEnd: fra klippets startsted og resten af smagsprøven */
     if(toEnd)n=Math.min.apply(null,step.tracks.map(function(tr){return tr.buf.length-Math.floor(tr.start*sr)}));
     var segs=step.tracks.map(function(tr){return segment(tr,Math.min(n,tr.buf.length),t==='chop')});
