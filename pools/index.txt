@@ -6,3 +6,14 @@
 20erne.txt
 danske.txt
 jul.txt
+rocket-80er.txt
+rocket-90er.txt
+rocket-00erne.txt
+rocket-dansk-klassiker.txt
+rocket-nyt-dansk.txt
+rocket-hits.txt
+rocket-disco.txt
+rocket-rock.txt
+rocket-funky.txt
+miks-music-bingo.txt
+nytaars-bingo.txt
