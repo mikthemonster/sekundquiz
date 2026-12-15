@@ -113,11 +113,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option>
       <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
     </select>
-    <h2><label for="makeper">Sange pr. runde</label></h2>
-    <select id="makeper">
-      <option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option>
-    </select>
-    <p class="small muted">Sangene trækkes tilfældigt fra de puljer, du vælger for hver runde. Ingen sang kommer med to gange.</p>
+    <p class="small muted">For hver runde vælger du benspænd, antal sange og hvilke puljer sangene trækkes fra. Ingen sang kommer med to gange.</p>
   </div>
   <div id="makerounds" class="stack" style="gap:20px"></div>
   <button id="makego" type="button" class="primary big">Lav quizzen</button>
@@ -391,7 +387,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     var n=+$('makecount').value;
     while(makeRounds.length<n){
       var prev=makeRounds[makeRounds.length-1];
-      makeRounds.push({theme:'random',pools:prev?JSON.parse(JSON.stringify(prev.pools)):{}});
+      makeRounds.push({theme:'random',per:prev?prev.per:5,pools:prev?JSON.parse(JSON.stringify(prev.pools)):{}});
     }
     makeRounds.length=n;
     $('makego').disabled=!pools.length;
@@ -407,6 +403,12 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       sel.value=r.theme;
       sel.addEventListener('change',function(){r.theme=sel.value});
       p.appendChild(sel);
+      var lab2=el('label','small muted','Antal sange');lab2.htmlFor='make-per-'+i;p.appendChild(lab2);
+      var num=el('select');num.id='make-per-'+i;
+      for(var q=1;q<=12;q++){var y=el('option',null,String(q));y.value=q;num.appendChild(y)}
+      num.value=r.per;
+      num.addEventListener('change',function(){r.per=+num.value});
+      p.appendChild(num);
       p.appendChild(el('p','small muted','Sange fra (vælg en eller flere puljer)'));
       var chips=el('div','chips');
       pools.forEach(function(pl,j){
@@ -420,7 +422,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   }
   $('makecount').addEventListener('change',drawMake);
   $('makego').addEventListener('click',function(){
-    var per=+$('makeper').value,used={},usedThemes={},items=[],short=[],names=[],i;
+    var used={},usedThemes={},items=[],short=[],names=[],i;
     for(i=0;i<makeRounds.length;i++){
       if(!pools.some(function(pl,j){return makeRounds[i].pools[j]})){
         $('makemsg').textContent='Vælg mindst én sangpulje til runde '+(i+1)+'.';return;
@@ -443,7 +445,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
         usedThemes[t]=true;
       }
       shuffle(cand);
-      var n=t==='mash'?per+per%2:per,got=0;      /* To på én gang skal have et lige antal */
+      var n=t==='mash'?r.per+r.per%2:r.per,got=0;      /* To på én gang skal have et lige antal */
       items.push({round:1,theme:t,double:false});
       cand.forEach(function(sng){if(got<n&&!used[sng.id]){used[sng.id]=true;items.push(sng);got++}});
       if(got<n)short.push(ri+1);
