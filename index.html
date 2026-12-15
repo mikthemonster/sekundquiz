@@ -39,6 +39,7 @@ button:disabled{opacity:.4;cursor:default}
 .primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .big{font-size:21px;min-height:72px}
 .on{background:var(--brass);border-color:var(--brass);color:#1a1606}
+.given{background:transparent;border-color:var(--line);color:var(--muted)}
 .back{align-self:flex-start;min-height:44px;padding:8px 14px;font-weight:600;color:var(--muted)}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row>*{flex:1 1 140px}
@@ -531,9 +532,9 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
         var minus=el('button',null,'−1');minus.type='button';
         minus.setAttribute('aria-label','Træk 1 point fra '+tm.name);
         minus.addEventListener('click',function(){tm.score-=1;saveTeams();drawTeams($('teams'),true)});
-        var plus=el('button','primary','+'+give);plus.type='button';
-        plus.setAttribute('aria-label','Giv '+give+' point til '+tm.name);
-        plus.addEventListener('click',function(){tm.score+=give;saveTeams();drawTeams($('teams'),true)});
+        var plus=el('button','primary'+(step.given[i]?' given':''),'+'+give);plus.type='button';
+        plus.setAttribute('aria-label','Giv '+give+' point til '+tm.name+(step.given[i]?' (har allerede fået point for denne sang)':''));
+        plus.addEventListener('click',function(){tm.score+=give;step.given[i]=true;saveTeams();drawTeams($('teams'),true)});
         r.appendChild(minus);r.appendChild(plus);
       }
       r.appendChild(el('span','s',tm.score));target.appendChild(r);
@@ -559,7 +560,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   }
 
   function newSong(){
-    stop();L=1;step.halved={};step.plain=false;step.tracks=null;
+    stop();L=1;step.halved={};step.given={};step.plain=false;step.tracks=null;
     $('answer').hidden=true;$('whole').hidden=true;$('reveal').hidden=false;
     $('roundlabel').textContent=showRounds?'Runde '+(step.r+1)+' · '+THEMES[theme()].name+(rounds[step.r].double?' · dobbelt point':''):'';
     $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1);
