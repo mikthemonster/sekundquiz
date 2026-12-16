@@ -1,0 +1,32 @@
+name: Opdater live-puljer
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  opdater:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hent listerne
+        id: hent
+        continue-on-error: true
+        run: python3 tools/puljer.py live
+      - name: Gem, hvis noget er nyt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add pools
+          if git diff --cached --quiet; then echo "Intet nyt"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Live-puljer opdateret"
+          git pull -q --rebase
+          git push -q
+          # et push fra en robot starter ikke altid selv en udgivelse
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"
+      - name: Meld fejl
+        if: steps.hent.outcome == 'failure'
+        run: exit 1

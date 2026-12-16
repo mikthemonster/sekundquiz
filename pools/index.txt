@@ -1,3 +1,7 @@
+live-danmark.txt
+live-hits.txt
+live-verden.txt
+aarets-hits.txt
 70erne.txt
 80erne.txt
 90erne.txt
@@ -5,6 +9,10 @@
 10erne.txt
 20erne.txt
 danske.txt
+dansk-80erne.txt
+dansk-90erne.txt
+dansk-00erne.txt
+one-hit-wonders.txt
 jul.txt
 rocket-80er.txt
 rocket-90er.txt
