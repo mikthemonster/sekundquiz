@@ -13,6 +13,7 @@ Se README.md for opbygning, lokal kørsel og udgivelse. Al tekst i appen er på 
 
 - **En playliste er kun sange.** Runder, benspænd og dobbelt point hører til spillet og vælges i opsætningen (`v-setup`), som alle fire spil deler (`GAMES`).
 - `newDraw()` trækker sangene: ligeligt fra de valgte playlister, aldrig samme sang to gange, og sange, der ikke er spillet før på telefonen, kommer først (`sekundquiz.played`).
+- **Farver på knapper:** rød (`primary`) er kun den næste handling. Messingkant (`pt`) giver point, og fyldt med ✓ er givet. Alt, der giver point, skal kunne fortrydes.
 - Sabotage og sats findes kun i runder uden benspænd og ikke i Først til svaret og Jeopardy.
 
 ## Godt at vide
