@@ -19,6 +19,7 @@ Se README.md for opbygning, lokal kørsel og udgivelse. Al tekst i appen er på 
 ## Godt at vide
 
 - Den skal virke på en iPhone i Safari, cirka 375 px bred. Lyd kan kun startes af et tryk.
+- Når en iPhone låses, kan lyden være død bagefter, selv om den siger, at den kører. `wakeAudio()` laver den derfor forfra ved det første tryk, og den skal kaldes fra et tryk.
 - Apples søgning tåler cirka 20 kald i minuttet, så scripts venter 3,2 sekunder mellem kald.
 - Telefonen kan ikke selv læse Apples playlister (CORS). Derfor henter GitHub dem dagligt.
 - Benspændenes nøgler i `THEMES` (`plain`, `rev`, `water` …) er gemt i brugernes rundeopsætning. Skift kun navnet, der vises, aldrig nøglen.

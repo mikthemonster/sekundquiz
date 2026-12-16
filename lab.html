@@ -170,10 +170,17 @@ input[type=range]{width:100%;accent-color:var(--brass);min-height:32px}
   var st={len:3,rate:1,crush:'off',room:'off',chop:'off',damp:'off',piece:200,rev:false,wob:false,wobdepth:3,wobspeed:2.5};
 
   window.sekundLab={slots:slots,st:st,audio:audio,stop:stop};
+  /* iPhone kan efterlade lyden tavs, når telefonen har været låst. Derfor laves den forfra ved det næste tryk. */
+  var stale=false;
+  document.addEventListener('visibilitychange',function(){if(document.hidden&&ctx)stale=true});
   function audio(){
-    if(!ctx){
-      var AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
+    if(!ctx||stale||(ctx.state!=='running'&&ctx.state!=='suspended')){
+      var AC=window.AudioContext||window.webkitAudioContext,old=ctx;
+      if(old)stop();
+      try{ctx=old?new AC({sampleRate:old.sampleRate}):new AC()}catch(e){ctx=new AC()}
+      hallIR=null;stale=false;
       try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+      if(old)try{old.close()}catch(e){}
     }
     if(ctx.state==='suspended')ctx.resume();
     return ctx;

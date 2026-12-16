@@ -875,10 +875,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     var err=game.key==='jeo'?buildBoard():buildQuiz();
     if(err){msg.textContent=err;return}
     try{
-      var AC=window.AudioContext||window.webkitAudioContext;
-      ctx=ctx||new AC();
-      if(ctx.state==='suspended')ctx.resume();
-      try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+      wakeAudio();
     }catch(e){msg.textContent='Browseren kan ikke afspille lyd her. Prøv at åbne siden i Safari.';return}
     teams.forEach(function(t){t.score=0;t.joker=false});saveTeams();
     fixing=false;step=null;
@@ -1217,7 +1214,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   }
 
   function newSong(){
-    stop();L=1;step.halved={};step.awards={};step.undo=null;fixing=false;step.plain=false;step.tracks=null;
+    wakeAudio();stop();L=1;step.halved={};step.awards={};step.undo=null;fixing=false;step.plain=false;step.tracks=null;
     step.turn=idx%teams.length;step.phase='turn';step.last='';step.msg='';step.hints={};step.found=0;
     step.extra=null;step.stake=-1;step.lost=0;step.dtime=false;step.preOwn=false;
     /* sabotage og sats findes kun i runder uden benspænd */
@@ -1254,6 +1251,35 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   }
 
   /* ---------- lyd ---------- */
+  /* Når telefonen låses, sætter iPhone lyden i tilstanden 'interrupted', og bagefter kan den være tavs, selv om den siger,
+     at den kører. Derfor laves lyden helt forfra ved det første tryk, efter at siden har været skjult. Skal kaldes fra et tryk. */
+  var audioStale=false;
+  function wakeAudio(){
+    if(ctx&&!audioStale&&ctx.state==='running')return;
+    if(ctx&&!audioStale&&ctx.state==='suspended'){ctx.resume();return}
+    var AC=window.AudioContext||window.webkitAudioContext,old=ctx;
+    stop();
+    /* samme samplerate som før, for de hentede sange er afkodet til den */
+    try{ctx=old?new AC({sampleRate:old.sampleRate}):new AC()}catch(e){ctx=new AC()}
+    hallIR=null;audioStale=false;
+    if(ctx.state!=='running')ctx.resume();
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    if(old)try{old.close()}catch(e){}
+  }
+  document.addEventListener('visibilitychange',function(){
+    if(!ctx)return;
+    if(document.hidden){audioStale=true;return}
+    /* var klippet i gang, da telefonen blev låst, er det afbrudt */
+    if(ctx.state!=='running'&&src){stop();$('status').textContent=''}
+  });
+  /* Sikkerhedsnet: står lydens ur stille kort efter et tryk, er lyden død, og næste tryk laver den forfra */
+  function checkAudio(){
+    var c=ctx,t=c.currentTime,my=playToken;
+    setTimeout(function(){
+      if(c!==ctx||my!==playToken||document.hidden||c.currentTime>t)return;
+      audioStale=true;stop();$('status').textContent='Lyden faldt ud. Tryk på Spil klippet igen.';
+    },2000);
+  }
   function chan(buf,c){return buf.getChannelData(Math.min(c,buf.numberOfChannels-1))}
   function segment(tr,n,chopped){
     var buf=tr.buf,sr=buf.sampleRate,out=[new Float32Array(n),new Float32Array(n)],c,i;
@@ -1335,8 +1361,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   function playClip(len,plain,toEnd){
     if(!step.tracks)return;
     if(!step.marked){step.marked=true;markPlayed(step.songs)}
-    stop();
-    if(ctx.state==='suspended')ctx.resume();
+    stop();wakeAudio();checkAudio();
     var t=plain?'plain':theme(),sr=ctx.sampleRate;
     /* x er det ekstra benspænd fra sabotage eller sats; en joker fjerner begge */
     var x=plain?null:step.extra,has=function(k){return t===k||x===k};
@@ -1501,7 +1526,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     $('jplay').disabled=true;
     $('jshow').hidden=false;$('jpeek').hidden=true;
     show('jcell');
-    loadCell(3);
+    wakeAudio();loadCell(3);
   }
   function loadCell(tries){
     var my=++loadToken,st=step,cell=jcell.cell;
