@@ -1,1 +1,6 @@
+# kun på denne computer
+lokalt/
 pools/_report*.txt
+.playwright-mcp/
+__pycache__/
+.vscode/
