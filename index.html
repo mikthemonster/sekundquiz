@@ -90,6 +90,10 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 .line #more{flex:1;min-height:52px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;padding:8px 12px;font-weight:600}
+.chips .live::before,.grouphead .dot{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#4cc38a;margin-right:8px;vertical-align:1px}
+.chips .live.on::before{background:#0f5c38}
+.grouphead{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.grouphead b{font-family:var(--display);font-weight:600;font-size:18px}
 .status{min-height:1.45em}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){button{transition:background .12s,border-color .12s}}
@@ -496,12 +500,13 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   /* ---------- planlæg: alle lister ---------- */
   function drawLists(){
     var box=$('listlist');box.textContent='';
-    if(!lists.length)box.appendChild(el('p','muted','Du har ingen lister endnu.'));
+    box.appendChild(el('h2',null,'Dine egne lister'));
+    box.appendChild(el('p','small muted',lists.length?'Lavet af dig og gemt på denne telefon.':'Du har ingen lister endnu.'));
     lists.forEach(function(l){box.appendChild(listButton(l,function(){openEdit(l)}))});
     var sb=$('sharedlists');sb.textContent='';
     if(!shared.length)return;
     sb.appendChild(el('h2',null,'Fælles lister'));
-    sb.appendChild(el('p','small muted','Tryk på en fælles liste for at kopiere den til dine egne, så du kan rette i den.'));
+    sb.appendChild(el('p','small muted','Udgivet til alle. Tryk på en fælles liste for at kopiere den til dine egne, så du kan rette i den.'));
     shared.forEach(function(l){sb.appendChild(listButton(l,function(){
       var taken=lists.some(function(x){return x.name===l.name});
       var c={id:uid(),name:l.name+(taken?' (kopi)':''),songs:JSON.parse(JSON.stringify(l.songs))};
@@ -526,6 +531,36 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     drawMake();
   }).catch(function(){});
   $('go-make').addEventListener('click',function(){$('makemsg').textContent='';show('make')});
+  /* Puljerne vises efter type. Typen står i filens "gruppe:"-linje. */
+  var GROUPS=[
+    {key:'Live',name:'Live',help:'Hitlister, der opdateres automatisk hver dag'},
+    {key:'Mine',name:'Mine',help:'Fra mine egne Spotify-playlister. Ændrer sig ikke af sig selv'},
+    {key:'Standard',name:'Standard',help:'Faste puljer efter årti og tema. Ændrer sig ikke af sig selv'}
+  ];
+  function drawPools(box,isOn,toggle){
+    GROUPS.forEach(function(g){
+      var inGroup=function(pl){
+        var known=GROUPS.some(function(x){return x.key===pl.group});
+        return (known?pl.group:'Standard')===g.key;
+      };
+      if(!pools.some(inGroup))return;
+      var head=el('div','grouphead'),name=el('b',null);
+      if(g.key==='Live')name.appendChild(el('span','dot'));
+      name.appendChild(document.createTextNode(g.name));
+      head.appendChild(name);head.appendChild(el('span','small muted',g.help));
+      box.appendChild(head);
+      var chips=el('div','chips');
+      pools.forEach(function(pl,j){
+        if(!inGroup(pl))return;
+        var on=!!isOn(pl,j);
+        var b=el('button',(g.key==='Live'?'live':'')+(on?' on':''),pl.name);b.type='button';
+        b.setAttribute('aria-pressed',String(on));
+        b.addEventListener('click',function(){toggle(pl,j)});
+        chips.appendChild(b);
+      });
+      box.appendChild(chips);
+    });
+  }
   function drawMake(){
     var n=+$('makecount').value;
     while(makeRounds.length<n){
@@ -554,22 +589,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       num.addEventListener('change',function(){r.per=+num.value});
       p.appendChild(num);
       p.appendChild(el('p','small muted','Sange fra (vælg en eller flere puljer)'));
-      /* puljerne vises gruppevis: "Mine" først, så "Standard", så eventuelle andre */
-      var groups=[];
-      pools.forEach(function(pl){var gname=pl.group||'Standard';if(groups.indexOf(gname)<0)groups.push(gname)});
-      groups.sort(function(a,b){return (a==='Mine'?0:a==='Standard'?1:2)-(b==='Mine'?0:b==='Standard'?1:2)});
-      groups.forEach(function(gname){
-        if(groups.length>1)p.appendChild(el('p','small brass',gname));
-        var chips=el('div','chips');
-        pools.forEach(function(pl,j){
-          if((pl.group||'Standard')!==gname)return;
-          var b=el('button',r.pools[j]?'on':null,pl.name);b.type='button';
-          b.setAttribute('aria-pressed',String(!!r.pools[j]));
-          b.addEventListener('click',function(){r.pools[j]=!r.pools[j];$('makemsg').textContent='';drawMake()});
-          chips.appendChild(b);
-        });
-        p.appendChild(chips);
-      });
+      drawPools(p,function(pl,j){return r.pools[j]},function(pl,j){r.pools[j]=!r.pools[j];$('makemsg').textContent='';drawMake()});
       box.appendChild(p);
     });
   }
@@ -786,8 +806,15 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     var box=$('picklist');box.textContent='';
     var usable=lists.concat(shared).filter(function(l){return songsOf(l).length}),headed=false;
     $('pickempty').hidden=!!usable.length;
+    if(usable.length&&shared.indexOf(usable[0])<0){
+      box.appendChild(el('h2',null,'Dine egne lister'));
+      box.appendChild(el('p','small muted','Lavet af dig og gemt på denne telefon.'));
+    }
     usable.forEach(function(l){
-      if(!headed&&shared.indexOf(l)>=0){headed=true;box.appendChild(el('h2',null,'Fælles lister'))}
+      if(!headed&&shared.indexOf(l)>=0){
+        headed=true;box.appendChild(el('h2',null,'Fælles lister'));
+        box.appendChild(el('p','small muted','Udgivet til alle.'));
+      }
       box.appendChild(listButton(l,function(){chooseForQuiz(l)}));
     });
   }
@@ -1355,23 +1382,9 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   function drawJSetup(){
     var box=$('jpools');box.textContent='';
     if(!pools.length){box.appendChild(el('p','small muted','Henter puljerne …'));return}
-    var groups=[];
-    pools.forEach(function(pl){var gname=pl.group||'Standard';if(groups.indexOf(gname)<0)groups.push(gname)});
-    groups.sort(function(a,b){return (a==='Mine'?0:a==='Standard'?1:2)-(b==='Mine'?0:b==='Standard'?1:2)});
-    groups.forEach(function(gname){
-      if(groups.length>1)box.appendChild(el('p','small brass',gname));
-      var chips=el('div','chips');
-      pools.forEach(function(pl){
-        if((pl.group||'Standard')!==gname)return;
-        var b=el('button',jsel[pl.name]?'on':null,pl.name);b.type='button';
-        b.setAttribute('aria-pressed',String(!!jsel[pl.name]));
-        b.addEventListener('click',function(){
-          if(jsel[pl.name])delete jsel[pl.name];else jsel[pl.name]=true;
-          store('sekundquiz.jpools',jsel);$('jmsg').textContent='';drawJSetup();
-        });
-        chips.appendChild(b);
-      });
-      box.appendChild(chips);
+    drawPools(box,function(pl){return jsel[pl.name]},function(pl){
+      if(jsel[pl.name])delete jsel[pl.name];else jsel[pl.name]=true;
+      store('sekundquiz.jpools',jsel);$('jmsg').textContent='';drawJSetup();
     });
   }
   $('jstart').addEventListener('click',function(){

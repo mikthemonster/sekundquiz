@@ -71,7 +71,7 @@ def playliste(pl, hoejst, uden_jul=False):
     return ud
 
 
-def gem(fil, navn, sange):
+def gem(fil, navn, sange, gruppe="Standard"):
     set_, linjer = set(), []
     for i, k, t in sange:
         n = noegle(k, t)
@@ -79,7 +79,7 @@ def gem(fil, navn, sange):
             set_.add(n)
             linjer.append(f"{i} {k} - {t}")
     with open(os.path.join(HER, fil), "w", encoding="utf-8", newline="\n") as f:
-        f.write(f"navn: {navn}\ngruppe: Standard\n" + "\n".join(linjer) + "\n")
+        f.write(f"navn: {navn}\ngruppe: {gruppe}\n" + "\n".join(linjer) + "\n")
     return len(linjer)
 
 
@@ -99,7 +99,7 @@ if __name__ == "__main__":
                 s = playliste(pl, 100, uden_jul)
                 if len(s) < MINDST:
                     raise ValueError(f"kun {len(s)} sange")
-                print(navn, gem(fil, navn, s))
+                print(navn, gem(fil, navn, s, "Live"))
             except Exception as e:
                 fejl = 1
                 print("FEJL, den gamle pulje beholdes:", navn, e)
