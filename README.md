@@ -5,6 +5,15 @@ Gæt sangen på færrest sekunder. En musikquiz til telefonen, hvor klippet star
 **Spil:** https://mikthemonster.github.io/sekundquiz/
 **Lydlab:** https://mikthemonster.github.io/sekundquiz/lab.html
 
+## De fire spil
+
+- **Først til svaret:** alle gætter på samme sang, og den hurtigste får pointene.
+- **Gæt på omgang:** holdene skiftes til at svare på samme sang.
+- **Hver sin sang:** hvert hold får sin egen sang, og de andre må stjæle.
+- **Jeopardy:** et bræt med benspænd og længder.
+
+Alle spil startes fra samme opsætning: hold, playlister og (undtagen i Jeopardy) runder. Sangene trækkes tilfældigt, når spillet starter.
+
 ## Sådan er den bygget
 
 En statisk side uden server, login og byggetrin. Lyden er Apples offentlige 30-sekunders smagsprøver, som telefonen selv henter og laver om med Web Audio.
@@ -14,7 +23,6 @@ En statisk side uden server, login og byggetrin. Lyden er Apples offentlige 30-s
 | `index.html` | Hele appen |
 | `lab.html` | Lydlab, hvor effekterne kan prøves |
 | `pools/` | Playlister som tekstfiler. `index.txt` bestemmer, hvilke der er med, og i hvilken rækkefølge |
-| `lists/` | Færdige quizlister i samme format |
 | `tools/puljer.py` | Henter playlister fra Apple Music |
 | `.github/workflows/live-puljer.yml` | Opdaterer de dynamiske playlister hver dag |
 

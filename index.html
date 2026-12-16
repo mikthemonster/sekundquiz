@@ -94,6 +94,20 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 .chips .live.on::before{background:#0f5c38}
 .grouphead{display:flex;flex-direction:column;gap:2px;margin-top:6px}
 .grouphead b{font-family:var(--display);font-weight:600;font-size:18px}
+.gamebtn{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--panel);padding:16px}
+.gamebtn b{font-family:var(--display);font-weight:800;font-size:23px;line-height:1.1;color:var(--brass)}
+.gamebtn span{font-weight:400;font-size:15px;color:var(--muted)}
+details.group{border-top:1px solid var(--line);padding-top:10px}
+details.group summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px}
+details.group summary::-webkit-details-marker{display:none}
+details.group summary::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
+details.group[open] summary::after{transform:rotate(-135deg)}
+details.group summary:focus-visible{outline:3px solid var(--brass);outline-offset:2px;border-radius:6px}
+details.group .grouphead{flex:1;min-width:0;margin:0}
+details.group>.chips,details.group>.stack{margin-top:8px}
+.custom{border-top:1.5px solid var(--brass);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.dock{position:sticky;bottom:0;margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 82%,transparent);display:flex;flex-direction:column;gap:6px}
+.dock p{background:var(--bg)}
 .status{min-height:1.45em}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){button{transition:background .12s,border-color .12s}}
@@ -108,66 +122,37 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     <h1>Sekundquiz</h1>
     <p class="muted">Gæt sangen på ét sekund. Eller to. Eller tre.</p>
   </div>
-  <button id="go-quiz" type="button" class="primary big">Start en quiz</button>
-  <button id="go-plan" type="button" class="big">Planlæg lister</button>
-  <button id="go-jeo" type="button" class="big">Jeopardy</button>
-  <p id="homemsg" class="small muted" hidden></p>
-  <p class="small" style="text-align:center;margin-top:12px"><a href="lab.html" style="color:var(--muted);display:inline-block;padding:12px">Lydlab: prøv lydeffekterne</a></p>
+  <div id="games" class="stack" style="gap:12px"></div>
+  <button id="go-lists" type="button">Playlister</button>
+  <p id="homemsg" class="small muted" role="status" hidden></p>
+  <p class="small" style="text-align:center"><a href="lab.html" style="color:var(--muted);display:inline-block;padding:12px">Lydlab: prøv lydeffekterne</a></p>
 </section>
 
-<!-- PLANLÆG: ALLE LISTER -->
+<!-- PLAYLISTER: ALLE -->
 <section id="v-lists" hidden>
   <button type="button" class="back" data-go="home">‹ Forside</button>
-  <h1>Lister</h1>
-  <div id="listlist" class="stack"></div>
-  <div class="row">
-    <button id="newlist" type="button" class="primary">Ny liste</button>
-    <button id="go-make" type="button">Lav en quiz for mig</button>
-  </div>
-  <div id="sharedlists" class="stack"></div>
+  <h1>Playlister</h1>
+  <button id="newlist" type="button" class="primary">Ny playliste</button>
+  <div id="listlist" class="stack" style="gap:14px"></div>
 </section>
 
-<!-- PLANLÆG: LAV EN QUIZ FOR MIG -->
-<section id="v-make" hidden>
-  <button type="button" class="back" data-go="lists">‹ Lister</button>
-  <h1>Lav en quiz for mig</h1>
-  <div class="panel">
-    <h2><label for="makecount">Antal runder</label></h2>
-    <select id="makecount">
-      <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option>
-      <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
-    </select>
-    <p class="small muted">For hver runde vælger du benspænd, antal sange og hvilke puljer sangene trækkes fra. Ingen sang kommer med to gange.</p>
-  </div>
-  <div id="makerounds" class="stack" style="gap:20px"></div>
-  <button id="makego" type="button" class="primary big">Lav quizzen</button>
-  <p id="makemsg" class="small muted" role="status"></p>
-</section>
-
-<!-- PLANLÆG: QUIZZEN ER LAVET -->
-<section id="v-ready" hidden>
-  <button type="button" class="back" data-go="lists">‹ Lister</button>
+<!-- PLAYLISTER: SE EN, DER IKKE ER ENS EGEN -->
+<section id="v-show" hidden>
+  <button type="button" class="back" data-go="lists">‹ Playlister</button>
   <div>
-    <h1>Quizzen er klar</h1>
-    <p class="muted" id="readyname"></p>
+    <p class="small brass" id="showgroup"></p>
+    <h1 id="showname"></h1>
+    <p class="muted" id="showcount"></p>
   </div>
-  <div class="panel">
-    <div id="readyrounds" class="stack"></div>
-    <p class="small muted">Sangene er skjult, så du selv kan gætte med. Du ser først en sang, når svaret vises i quizzen.</p>
-    <p id="readymsg" class="small brass" hidden></p>
-  </div>
-  <button id="readyplay" type="button" class="primary big">Spil den nu</button>
-  <div class="row">
-    <button id="readyagain" type="button">Træk nye sange</button>
-    <button id="readyedit" type="button">Vis og ret listen</button>
-  </div>
+  <button id="copylist" type="button">Lav en kopi, du kan rette i</button>
+  <div class="panel"><div id="showsongs" class="stack"></div></div>
 </section>
 
-<!-- PLANLÆG: ÉN LISTE -->
+<!-- PLAYLISTER: RET EN EGEN -->
 <section id="v-edit" hidden>
-  <button type="button" class="back" data-go="lists">‹ Lister</button>
+  <button type="button" class="back" data-go="lists">‹ Playlister</button>
   <div class="stack">
-    <label class="small muted" for="listname">Listens navn</label>
+    <label class="small muted" for="listname">Playlistens navn</label>
     <input id="listname" type="text" autocomplete="off">
   </div>
 
@@ -181,46 +166,33 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   </div>
 
   <div class="panel">
-    <div class="head"><h2>Runder og sange</h2><span class="count" id="songcount"></span></div>
+    <div class="head"><h2>Sange</h2><span class="count" id="songcount"></span></div>
     <div id="chosen" class="stack"></div>
-    <div class="row">
-      <button id="addround" type="button">Tilføj runde</button>
-      <button id="autorounds" type="button">Fordel automatisk</button>
-    </div>
-    <p class="small muted">En runde gælder for sangene under den, indtil næste runde. Knappen ×2 giver dobbelt point i runden. Fordel automatisk deler listen i seks runder i den rækkefølge, sangene står. I Dobbeltsengen spilles sangene parvis, to og to.</p>
   </div>
 
   <div class="panel">
-    <h2>Brug listen på en anden enhed</h2>
-    <button id="copylink" type="button">Lav link til listen</button>
-    <input id="linkbox" type="text" readonly hidden aria-label="Link til listen">
+    <h2>Brug playlisten på en anden enhed</h2>
+    <button id="copylink" type="button">Lav link til playlisten</button>
+    <input id="linkbox" type="text" readonly hidden aria-label="Link til playlisten">
     <p id="linkmsg" class="small muted" hidden></p>
   </div>
 
   <div class="panel">
-    <h2>Udgiv listen til alle</h2>
-    <button id="astext" type="button">Vis listen som tekst</button>
-    <textarea id="textbox" readonly hidden rows="8" aria-label="Listen som tekst"></textarea>
-    <p id="textmsg" class="small muted" hidden>Faste lister er tekstfiler, der ligger sammen med siden. Send denne tekst til den, der passer siden, så kan listen lægges op og ses af alle.</p>
+    <h2>Udgiv playlisten til alle</h2>
+    <button id="astext" type="button">Vis playlisten som tekst</button>
+    <textarea id="textbox" readonly hidden rows="8" aria-label="Playlisten som tekst"></textarea>
+    <p id="textmsg" class="small muted" hidden>Send denne tekst til den, der passer siden, så kan playlisten lægges op og bruges af alle.</p>
   </div>
 
-  <button id="dellist" type="button">Slet listen</button>
+  <button id="dellist" type="button">Slet playlisten</button>
 </section>
 
-<!-- QUIZ: VÆLG LISTE -->
-<section id="v-pick" hidden>
-  <button type="button" class="back" data-go="home">‹ Forside</button>
-  <h1>Vælg liste</h1>
-  <div id="picklist" class="stack"></div>
-  <p id="pickempty" class="muted" hidden>Der er ingen lister med sange endnu. Lav en under Planlæg lister.</p>
-</section>
-
-<!-- QUIZ: HOLD OG VALG -->
+<!-- OPSÆTNING: FÆLLES FOR ALLE FIRE SPIL -->
 <section id="v-setup" hidden>
-  <button type="button" class="back" data-go="pick">‹ Vælg liste</button>
+  <button type="button" class="back" data-go="home">‹ Forside</button>
   <div>
     <h1 id="setupname"></h1>
-    <p class="muted" id="setupcount"></p>
+    <p class="muted" id="setuphelp"></p>
   </div>
   <div class="panel">
     <h2>Hold</h2>
@@ -228,37 +200,52 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     <button id="addteam" type="button">Tilføj hold</button>
   </div>
   <div class="panel">
-    <h2>Spilleform</h2>
-    <div class="stack" id="playmode">
-      <button type="button" data-v="free" class="on">Alle gætter frit</button>
-      <button type="button" data-v="round">Gæt på omgang</button>
-      <button type="button" data-v="own">Hver sin sang</button>
+    <h2>Playlister</h2>
+    <div class="line">
+      <p id="chosenpools" class="small" style="flex:1;min-width:0"></p>
+      <button id="clearpools" type="button">Ryd</button>
     </div>
-    <p class="small muted" id="playhelp"></p>
-    <div id="prewrap" hidden>
-      <h2>I runder uden benspænd</h2>
-      <div class="seg" id="premode">
-        <button type="button" data-v="on" class="on">Sabotage og sats</button>
-        <button type="button" data-v="off">Slået fra</button>
-      </div>
-      <p class="small muted">Gælder kun runder uden benspænd (Lige i øret). Før hver sang kan et andet hold betale for at lægge et benspænd på, og holdet med turen kan satse: et benspænd mod halvanden gang så mange point.</p>
+    <div id="setuppools" class="stack" style="gap:12px"></div>
+  </div>
+  <div class="panel" id="roundpanel">
+    <h2>Runder</h2>
+    <div class="row">
+      <div class="stack"><label class="small muted" for="nrounds">Antal runder</label><select id="nrounds"></select></div>
+      <div class="stack" id="perwrap"><label class="small muted" for="nper">Sange pr. runde</label><select id="nper"></select></div>
     </div>
+    <div class="stack" id="themewrap">
+      <label class="small muted" for="alltheme">Benspænd</label>
+      <select id="alltheme">
+        <option value="blend">Blandet: hver tredje runde uden</option>
+        <option value="random">Tilfældigt i hver runde</option>
+        <option value="mix">Nyt for hver sang</option>
+        <option value="plain">Ingen benspænd</option>
+      </select>
+    </div>
+    <button id="customize" type="button"></button>
+    <div id="customrounds" class="stack" style="gap:16px"></div>
+    <p class="small muted" id="total"></p>
   </div>
   <div class="panel">
-    <h2>Rækkefølge i hver runde</h2>
-    <div class="seg" id="ordermode">
-      <button type="button" data-v="shuffle" class="on">Blandet</button>
-      <button type="button" data-v="list">Som på listen</button>
+    <div id="prewrap" class="stack">
+      <h2>Sabotage og sats</h2>
+      <div class="seg" id="premode">
+        <button type="button" data-v="on">Slået til</button>
+        <button type="button" data-v="off">Slået fra</button>
+      </div>
+      <p class="small muted">Gælder kun runder uden benspænd. Før hver sang kan et andet hold betale for at lægge et benspænd på, og holdet med turen kan satse: et benspænd mod halvanden gang så mange point.</p>
     </div>
     <h2>Klippet starter</h2>
     <div class="seg" id="startmode">
-      <button type="button" data-v="random" class="on">Et tilfældigt sted</button>
+      <button type="button" data-v="random">Et tilfældigt sted</button>
       <button type="button" data-v="begin">Fra smagsprøvens start</button>
     </div>
     <p class="small muted">Slå lydløs-knappen på siden af telefonen fra, ellers kan klippene være uden lyd.</p>
   </div>
-  <button id="start" type="button" class="primary big">Start quizzen</button>
-  <p id="startmsg" class="small muted" hidden></p>
+  <div class="dock">
+    <p id="startmsg" class="small brass" role="status"></p>
+    <button id="start" type="button" class="primary big">Start spillet</button>
+  </div>
 </section>
 
 <!-- QUIZ: NY RUNDE -->
@@ -280,7 +267,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   <div id="prebox" class="stack"></div>
   <div class="panel"><div id="preteams" class="stack"></div></div>
   <button id="prego" type="button" class="primary big">Start klippet</button>
-  <button id="prequit" type="button" class="back">Stop quizzen</button>
+  <button id="prequit" type="button" class="back">Stop spillet</button>
 </section>
 
 <!-- QUIZ: SPIL -->
@@ -320,28 +307,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   </div>
 
   <button id="next" type="button" class="big">Vis svaret og spil hele sangen</button>
-  <button id="quit" type="button" class="back">Stop quizzen</button>
-</section>
-
-<!-- JEOPARDY: OPSÆTNING -->
-<section id="v-jsetup" hidden>
-  <button type="button" class="back" data-go="home">‹ Forside</button>
-  <div>
-    <h1>Jeopardy</h1>
-    <p class="muted">Et bræt med benspænd på den ene led og klippets længde på den anden. Holdene skiftes til at vælge et felt og har ét gæt. Korte klip giver flest point.</p>
-  </div>
-  <div class="panel">
-    <h2>Hold</h2>
-    <div id="jteamedit" class="stack"></div>
-    <button id="jaddteam" type="button">Tilføj hold</button>
-  </div>
-  <div class="panel">
-    <h2>Sange fra</h2>
-    <p class="small muted">Vælg en eller flere puljer. Brættet bruger 25 tilfældige sange.</p>
-    <div id="jpools" class="stack"></div>
-  </div>
-  <button id="jstart" type="button" class="primary big">Start Jeopardy</button>
-  <p id="jmsg" class="small muted" role="status"></p>
+  <button id="quit" type="button" class="back">Stop spillet</button>
 </section>
 
 <!-- JEOPARDY: BRÆTTET -->
@@ -385,8 +351,9 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 
 <!-- QUIZ: SLUT -->
 <section id="v-end" hidden>
-  <h1>Quizzen er slut</h1>
+  <h1>Spillet er slut</h1>
   <div class="panel"><div id="final" class="stack"></div></div>
+  <button type="button" class="primary big" data-go="setup">Spil igen med nye sange</button>
   <button type="button" data-go="home">Til forsiden</button>
 </section>
 
@@ -422,27 +389,29 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   var RANDOM_SONG=RANDOM_ROUND.filter(function(k){return k!=='mash'});
 
   /* ---------- data ---------- */
-  /* En liste er en ordnet række af sange {id,artist,title} og rundemærker {round:1,theme,double}. */
+  /* En playliste er kun sange: {id,artist,title}. Runder og benspænd hører til spillet og vælges, når det startes. */
   var lists=load('sekundquiz.lists',null);
   if(!Array.isArray(lists)){
     lists=[];
     var old=load('sekundquiz.songs',null);
-    if(Array.isArray(old)&&old.length)lists.push({id:uid(),name:'Min liste',songs:old});
+    if(Array.isArray(old)&&old.length)lists.push({id:uid(),name:'Min playliste',songs:old});
   }
-  /* et benspænd, der ikke findes længere, bliver til en almindelig runde */
-  lists.forEach(function(l){(l.songs||[]).forEach(function(x){if(x.round&&!THEMES[x.theme])x.theme='plain'})});
+  /* Før var en liste en quiz med rundemærker, og nogle var skjulte. Sangene beholdes, og de gamle lister gemmes én gang, som de var. */
+  if(lists.some(function(l){return l.secret||(l.songs||[]).some(function(x){return x.round})})){
+    if(!load('sekundquiz.lists.gamle',null))store('sekundquiz.lists.gamle',lists);
+    lists=lists.filter(function(l){return !l.secret}).map(function(l){
+      return {id:l.id,name:l.name,songs:(l.songs||[]).filter(function(x){return !x.round})};
+    });
+  }
   function saveLists(){store('sekundquiz.lists',lists)}
   saveLists();
-  function songsOf(l){return l.songs.filter(function(x){return !x.round})}
 
-  /* Tekstformat til fælles lister (filerne i mappen lists/):
-       navn: 80'er-hits
-       runde: plain          eller  runde: mash x2
+  /* Tekstformat (filerne i mappen pools/):
+       navn: 80'erne
+       gruppe: Standard
        380907765 a-ha - Take On Me                                  */
   function toText(l){
-    return ['navn: '+l.name].concat(l.songs.map(function(s){
-      return s.round?'runde: '+s.theme+(s.double?' x2':''):s.id+' '+s.artist+' - '+s.title;
-    })).join('\n')+'\n';
+    return ['navn: '+l.name].concat(l.songs.map(function(s){return s.id+' '+s.artist+' - '+s.title})).join('\n')+'\n';
   }
   function parseText(text){
     var l={name:'',songs:[]};
@@ -451,7 +420,6 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       if(!line||line.charAt(0)==='#')return;
       if((m=line.match(/^navn:\s*(.+)$/i)))l.name=m[1];
       else if((m=line.match(/^gruppe:\s*(.+)$/i)))l.group=m[1];
-      else if((m=line.match(/^runde:\s*([a-z]+)(\s+x2)?$/i))){var th=m[1].toLowerCase();l.songs.push({round:1,theme:THEMES[th]?th:'plain',double:!!m[2]})}
       else if((m=line.match(/^(\d+)\s+(.+)$/))){
         var p=m[2].indexOf(' - ');
         l.songs.push({id:+m[1],artist:p<0?m[2]:m[2].slice(0,p),title:p<0?'':m[2].slice(p+3)});
@@ -459,74 +427,37 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     });
     return l;
   }
-  var shared=[];
-  fetch('lists/index.txt',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
-    var files=t.split(/\r?\n/).map(function(x){return x.trim()}).filter(function(x){return /^[\w.-]+\.txt$/.test(x)});
-    return Promise.all(files.map(function(f){
-      return fetch('lists/'+f,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).catch(function(){return ''});
-    }));
-  }).then(function(texts){
-    shared=texts.map(parseText).filter(function(l){return l.name&&songsOf(l).length});
-    drawLists();drawPick();
-  }).catch(function(){});
 
   var teams=load('sekundquiz.teams',null);
   if(!Array.isArray(teams)||!teams.length)teams=[{name:'Hold 1',score:0},{name:'Hold 2',score:0}];
   function saveTeams(){store('sekundquiz.teams',teams)}
 
   /* ---------- visninger ---------- */
-  var VIEWS=['home','lists','make','ready','edit','pick','setup','round','pre','game','end','jsetup','jboard','jcell'];
+  var VIEWS=['home','lists','show','edit','setup','round','pre','game','end','jboard','jcell'];
   function show(v){
     VIEWS.forEach(function(n){$('v-'+n).hidden=n!==v});
     if(v==='lists')drawLists();
-    if(v==='pick')drawPick();
-    if(v==='make')drawMake();
-    if(v==='jsetup')drawJSetup();
+    if(v==='setup'){$('startmsg').textContent='';drawSetup()}
     window.scrollTo(0,0);
   }
   document.addEventListener('click',function(e){
     var b=e.target.closest('[data-go]');if(b){if(b.dataset.go==='home')$('homemsg').hidden=true;show(b.dataset.go)}
   });
-  $('go-plan').addEventListener('click',function(){show('lists')});
-  $('go-quiz').addEventListener('click',function(){show('pick')});
 
-  function listButton(l,fn){
-    var b=el('button','listbtn');b.type='button';
-    b.appendChild(el('span',null,l.name||'Liste uden navn'));
-    b.appendChild(el('span',null,nSongs(songsOf(l).length)));
-    b.addEventListener('click',fn);return b;
-  }
-
-  /* ---------- planlæg: alle lister ---------- */
-  function drawLists(){
-    var box=$('listlist');box.textContent='';
-    box.appendChild(el('h2',null,'Egne lister'));
-    box.appendChild(el('p','small muted',lists.length?'Lavet af dig og gemt på denne telefon.':'Du har ingen lister endnu.'));
-    lists.forEach(function(l){box.appendChild(listButton(l,function(){openEdit(l)}))});
-    var sb=$('sharedlists');sb.textContent='';
-    if(!shared.length)return;
-    sb.appendChild(el('h2',null,'Faste lister'));
-    sb.appendChild(el('p','small muted','Udgivet til alle. Tryk på en fast liste for at kopiere den til dine egne, så du kan rette i den.'));
-    shared.forEach(function(l){sb.appendChild(listButton(l,function(){
-      var taken=lists.some(function(x){return x.name===l.name});
-      var c={id:uid(),name:l.name+(taken?' (kopi)':''),songs:JSON.parse(JSON.stringify(l.songs))};
-      lists.push(c);saveLists();openEdit(c);
-    }))});
-  }
-  $('newlist').addEventListener('click',function(){
-    var l={id:uid(),name:'Liste '+(lists.length+1),songs:[]};
-    lists.push(l);saveLists();openEdit(l);
-  });
-
-  /* ---------- planlæg: lav en quiz for mig ---------- */
-  /* Sangpuljer er tekstfiler i mappen pools/ i samme format som de fælles lister. */
-  var filePools=[],pools=[],makeRounds=[];     /* makeRounds: [{theme:'random'|benspænd, pools:{puljens key:true}}] */
-  /* Puljerne er filerne plus de lister, man selv har lavet. Skjulte lister (lavet af "Lav en quiz for mig") er ikke med. */
+  /* ---------- playlister ---------- */
+  /* Alle playlister i appen: filerne i pools/ plus dem, man selv har lavet. */
+  var filePools=[],pools=[],poolsFailed=false;
   function refreshPools(){
-    pools=filePools.concat(lists.filter(function(l){return !l.secret&&songsOf(l).length}).map(function(l){
-      return {key:'egen:'+l.id,name:l.name||'Liste uden navn',type:'own',songs:songsOf(l)};
+    pools=filePools.concat(lists.filter(function(l){return l.songs.length}).map(function(l){
+      return {key:'egen:'+l.id,name:l.name||'Uden navn',type:'own',songs:l.songs};
     }));
   }
+  var GROUPS=[
+    {key:'live',name:'Dynamiske',help:'Hitlister, der opdateres automatisk hver dag'},
+    {key:'own',name:'Egne',help:'Dem, du selv har lavet på denne telefon'},
+    {key:'fixed',name:'Årtier og temaer',help:'De sikre valg, som alle kan være med på'},
+    {key:'dj',name:'Fra DJ-pulten',help:'Håndplukkede playlister til fest og dansegulv'}
+  ];
   fetch('pools/index.txt',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
     var files=t.split(/\r?\n/).map(function(x){return x.trim()}).filter(function(x){return /^[\w.-]+\.txt$/.test(x)});
     return Promise.all(files.map(function(f){
@@ -535,199 +466,124 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   }).then(function(texts){
     filePools=texts.map(parseText).filter(function(l){return l.name&&l.songs.length});
     filePools.forEach(function(l){l.key=l.name;l.type=l.group==='Live'?'live':l.group==='Mine'?'dj':'fixed'});
-    drawMake();drawJSetup();
-  }).catch(function(){});
-  $('go-make').addEventListener('click',function(){$('makemsg').textContent='';show('make')});
-  /* Puljerne vises efter type. */
-  var GROUPS=[
-    {key:'live',name:'Dynamiske',help:'Hitlister, der opdateres automatisk hver dag'},
-    {key:'own',name:'Egne',help:'Dem, du selv har lavet på denne telefon'},
-    {key:'fixed',name:'Årtier og temaer',help:'De sikre valg, som alle kan være med på'},
-    {key:'dj',name:'Fra DJ-pulten',help:'Håndplukkede playlister til fest og dansegulv'}
-  ];
-  function drawPools(box,isOn,toggle){
-    GROUPS.forEach(function(g){
-      var inGroup=function(pl){return pl.type===g.key};
-      if(!pools.some(inGroup))return;
-      var head=el('div','grouphead'),name=el('b',null);
-      if(g.key==='live')name.appendChild(el('span','dot'));
-      name.appendChild(document.createTextNode(g.name));
-      head.appendChild(name);head.appendChild(el('span','small muted',g.help));
-      box.appendChild(head);
-      var chips=el('div','chips');
-      pools.forEach(function(pl){
-        if(!inGroup(pl))return;
-        var on=!!isOn(pl);
-        var b=el('button',(g.key==='live'?'live':'')+(on?' on':''),pl.name);b.type='button';
-        b.setAttribute('aria-pressed',String(on));
-        b.addEventListener('click',function(){toggle(pl)});
-        chips.appendChild(b);
-      });
-      box.appendChild(chips);
-    });
-  }
-  function drawMake(){
-    refreshPools();
-    var n=+$('makecount').value;
-    while(makeRounds.length<n){
-      var prev=makeRounds[makeRounds.length-1];
-      makeRounds.push({theme:'random',per:prev?prev.per:5,pools:prev?JSON.parse(JSON.stringify(prev.pools)):{}});
-    }
-    makeRounds.length=n;
-    $('makego').disabled=!pools.length;
-    if(!filePools.length)$('makemsg').textContent='Sangpuljerne er ikke hentet endnu. Tjek nettet, og prøv igen om lidt.';
-    var box=$('makerounds');box.textContent='';
-    makeRounds.forEach(function(r,i){
-      var p=el('div','panel');
-      p.appendChild(el('h2',null,'Runde '+(i+1)));
-      var lab=el('label','small muted','Benspænd');lab.htmlFor='make-theme-'+i;p.appendChild(lab);
-      var sel=el('select');sel.id='make-theme-'+i;
-      var o=el('option',null,'Ét tilfældigt benspænd for hele runden');o.value='random';sel.appendChild(o);
-      /* Blandet står lige efter det tilfældige valg, derefter resten */
-      ['mix'].concat(THEME_ORDER.filter(function(k){return k!=='mix'})).forEach(function(k){var x=el('option',null,THEMES[k].name);x.value=k;sel.appendChild(x)});
-      sel.value=r.theme;
-      sel.addEventListener('change',function(){r.theme=sel.value});
-      p.appendChild(sel);
-      var lab2=el('label','small muted','Antal sange');lab2.htmlFor='make-per-'+i;p.appendChild(lab2);
-      var num=el('select');num.id='make-per-'+i;
-      for(var q=1;q<=12;q++){var y=el('option',null,String(q));y.value=q;num.appendChild(y)}
-      num.value=r.per;
-      num.addEventListener('change',function(){r.per=+num.value});
-      p.appendChild(num);
-      p.appendChild(el('p','small muted','Sange fra (vælg en eller flere puljer)'));
-      drawPools(p,function(pl){return r.pools[pl.key]},function(pl){r.pools[pl.key]=!r.pools[pl.key];$('makemsg').textContent='';drawMake()});
-      box.appendChild(p);
-    });
-  }
-  $('makecount').addEventListener('change',drawMake);
-  $('makego').addEventListener('click',function(){
-    for(var i=0;i<makeRounds.length;i++){
-      if(!pools.some(function(pl){return makeRounds[i].pools[pl.key]})){
-        $('makemsg').textContent='Vælg mindst én sangpulje til runde '+(i+1)+'.';return;
-      }
-    }
-    var g=generate();
-    made={id:uid(),name:g.names.join(' + ')+', '+makeRounds.length+(makeRounds.length===1?' runde':' runder'),songs:g.items,secret:true};
-    lists.push(made);saveLists();showReady(g.short);
+    if(!filePools.length)throw 0;
+  }).catch(function(){poolsFailed=true}).then(function(){
+    if(!$('v-lists').hidden)drawLists();
+    if(!$('v-setup').hidden)drawSetup();
   });
-  /* Trækker sange og benspænd ud fra valgene på skærmen. */
-  function generate(){
-    var used={},usedThemes={},items=[],short=[],names=[];
-    makeRounds.forEach(function(r){if(r.theme!=='random')usedThemes[r.theme]=true});
-    makeRounds.forEach(function(r,ri){
-      var cand=[],t=r.theme;
-      pools.forEach(function(pl){
-        if(!r.pools[pl.key])return;
-        if(names.indexOf(pl.name)<0)names.push(pl.name);
-        cand=cand.concat(pl.songs);
-      });
-      if(t==='random'){
-        /* helst et benspænd, quizzen ikke har i forvejen */
-        var free=RANDOM_ROUND.filter(function(k){return !usedThemes[k]});
-        if(!free.length)free=RANDOM_ROUND;
-        t=free[Math.floor(Math.random()*free.length)];
-        usedThemes[t]=true;
-      }
-      shuffle(cand);
-      var n=t==='mash'?r.per+r.per%2:r.per,got=0;      /* To på én gang skal have et lige antal */
-      items.push({round:1,theme:t,double:false});
-      cand.forEach(function(sng){if(got<n&&!used[sng.id]){used[sng.id]=true;items.push(sng);got++}});
-      if(got<n)short.push(ri+1);
-    });
-    return {items:items,short:short,names:names};
+  function poolsNote(box){
+    if(!filePools.length)box.appendChild(el('p','small muted',poolsFailed?'Playlisterne kunne ikke hentes. Tjek nettet, og genindlæs siden.':'Henter playlisterne …'));
   }
-  var made=null;
-  function showReady(short){
-    $('readyname').textContent=made.name;
-    var box=$('readyrounds'),g=null,no=0;box.textContent='';
-    made.songs.forEach(function(x){
-      if(x.round){
-        no++;g=el('div','team');
-        g.appendChild(el('span','no brass','R'+no));
-        g.appendChild(el('span','n',THEMES[x.theme].name));
-        g.count=0;g.tail=el('span','small muted','0 sange');g.appendChild(g.tail);box.appendChild(g);
-      }else if(g){g.count++;g.tail.textContent=nSongs(g.count)}
-    });
-    $('readymsg').hidden=!(short&&short.length);
-    if(short&&short.length)$('readymsg').textContent='Der var ikke sange nok i puljerne til runde '+short.join(', ')+'.';
-    show('ready');
-  }
-  $('readyagain').addEventListener('click',function(){
-    var g=generate();made.songs=g.items;saveLists();showReady(g.short);
-  });
-  $('readyedit').addEventListener('click',function(){openEdit(made)});
-  $('readyplay').addEventListener('click',function(){chooseForQuiz(made)});
 
-  /* ---------- planlæg: én liste ---------- */
-  var cur=null,delArmed=false,showSecret=false;   /* showSecret: sangene i en skjult liste er slået til for nu */
+  /* Tegner grupperne, som kan foldes ud og ind. fill(gruppe, playlister, boks, hjælpelinje) tegner indholdet. */
+  var openGroups={live:true,own:true,fixed:true,dj:false};
+  function drawGroups(box,open,fill){
+    GROUPS.forEach(function(g){
+      var inGroup=pools.filter(function(pl){return pl.type===g.key});
+      if(!inGroup.length)return;
+      var d=el('details','group'),s=el('summary'),head=el('div','grouphead'),name=el('b');
+      d.open=!!open[g.key];
+      d.addEventListener('toggle',function(){open[g.key]=d.open});
+      if(g.key==='live')name.appendChild(el('span','dot'));
+      name.appendChild(document.createTextNode(g.name+' ('+inGroup.length+')'));
+      var help=el('span','small muted',g.help);
+      head.appendChild(name);head.appendChild(help);s.appendChild(head);d.appendChild(s);
+      fill(g,inGroup,d,help);
+      box.appendChild(d);
+    });
+  }
+  /* Vælg playlister: picked er {playlistens key:true}; onchange kaldes ved hvert tryk */
+  function drawChooser(box,open,picked,onchange){
+    drawGroups(box,open,function(g,inGroup,d,help){
+      var chips=el('div','chips');
+      function count(){
+        var n=inGroup.filter(function(pl){return picked[pl.key]}).length;
+        help.textContent=n?n+(n===1?' valgt':' valgte'):g.help;
+        help.className='small '+(n?'brass':'muted');
+      }
+      inGroup.forEach(function(pl){
+        var b=el('button',g.key==='live'?'live':null,pl.name);b.type='button';
+        function paint(){b.classList.toggle('on',!!picked[pl.key]);b.setAttribute('aria-pressed',String(!!picked[pl.key]))}
+        b.addEventListener('click',function(){
+          if(picked[pl.key])delete picked[pl.key];else picked[pl.key]=true;
+          paint();count();onchange();
+        });
+        paint();chips.appendChild(b);
+      });
+      count();d.appendChild(chips);
+    });
+  }
+
+  function listButton(name,n,fn){
+    var b=el('button','listbtn');b.type='button';
+    b.appendChild(el('span',null,name||'Uden navn'));
+    b.appendChild(el('span',null,nSongs(n)));
+    b.addEventListener('click',fn);return b;
+  }
+  function drawLists(){
+    refreshPools();
+    var box=$('listlist');box.textContent='';
+    /* en tom playliste kan ikke spilles, men skal kunne findes og rettes */
+    var empty=lists.filter(function(l){return !l.songs.length});
+    if(empty.length){
+      var e=el('div','stack');e.appendChild(el('p','small muted','Egne uden sange endnu'));
+      empty.forEach(function(l){e.appendChild(listButton(l.name,0,function(){openEdit(l)}))});
+      box.appendChild(e);
+    }
+    drawGroups(box,openGroups,function(g,inGroup,d){
+      var st=el('div','stack');
+      inGroup.forEach(function(pl){
+        st.appendChild(listButton(pl.name,pl.songs.length,function(){
+          if(g.key==='own')openEdit(lists.filter(function(l){return 'egen:'+l.id===pl.key})[0]);
+          else openShow(pl,g);
+        }));
+      });
+      d.appendChild(st);
+    });
+    poolsNote(box);
+  }
+  function newList(name,songs){
+    var l={id:uid(),name:name,songs:songs};
+    lists.push(l);saveLists();openEdit(l);
+  }
+  $('go-lists').addEventListener('click',function(){show('lists')});
+  $('newlist').addEventListener('click',function(){newList('Min playliste'+(lists.length?' '+(lists.length+1):''),[])});
+
+  var shown=null;
+  function openShow(pl,g){
+    shown=pl;
+    $('showgroup').textContent=g.name;$('showname').textContent=pl.name;$('showcount').textContent=nSongs(pl.songs.length);
+    var box=$('showsongs');box.textContent='';
+    pl.songs.forEach(function(s){box.appendChild(el('p','small',s.artist+' - '+s.title))});
+    show('show');
+  }
+  $('copylist').addEventListener('click',function(){newList(shown.name+' (kopi)',JSON.parse(JSON.stringify(shown.songs)))});
+
+  /* ---------- playlister: ret en egen ---------- */
+  var cur=null,delArmed=false;
   function openEdit(l){
     cur=l;
     $('listname').value=l.name;
     $('results').textContent='';$('q').value='';
     $('linkbox').hidden=true;$('linkmsg').hidden=true;
     $('textbox').hidden=true;$('textmsg').hidden=true;
-    showSecret=false;
     disarmDelete();
     drawSongs();show('edit');
   }
   $('listname').addEventListener('input',function(){if(cur){cur.name=this.value;saveLists()}});
-
-  function smallBtn(text,label,fn,disabled){
-    var b=el('button',null,text);b.type='button';b.setAttribute('aria-label',label);
-    b.disabled=!!disabled;b.addEventListener('click',fn);return b;
-  }
   function changed(){saveLists();drawSongs()}
   function drawSongs(){
     var box=$('chosen');box.textContent='';
-    var total=songsOf(cur).length;
-    $('songcount').textContent=total?nSongs(total):'';
-    if(!cur.songs.length){box.appendChild(el('p','small muted','Listen er tom. Søg ovenfor, og tryk Tilføj.'));return}
-    var songNo=0,roundNo=0,last=cur.songs.length-1,masked=cur.secret&&!showSecret;
-    if(masked){
-      var rv=el('button',null,'Vis sangene');rv.type='button';
-      rv.addEventListener('click',function(){showSecret=true;drawSongs()});
-      box.appendChild(el('p','small muted','Sangene i denne liste er skjult, så du kan gætte med i quizzen.'));
-      box.appendChild(rv);
-    }
+    $('songcount').textContent=cur.songs.length?nSongs(cur.songs.length):'';
+    if(!cur.songs.length){box.appendChild(el('p','small muted','Playlisten er tom. Søg ovenfor, og tryk Tilføj.'));return}
     cur.songs.forEach(function(s,i){
-      var r,name;
-      if(s.round){
-        roundNo++;name='runde '+roundNo;
-        r=el('div','team roundrow');
-        r.appendChild(el('span','no brass','R'+roundNo));
-        var sel=el('select');sel.id='round-theme-'+i;sel.setAttribute('aria-label','Benspænd for '+name);
-        THEME_ORDER.forEach(function(k){var o=el('option',null,THEMES[k].name);o.value=k;if(k===s.theme)o.selected=true;sel.appendChild(o)});
-        sel.addEventListener('change',function(){s.theme=sel.value;saveLists()});
-        r.appendChild(sel);
-        var dbl=smallBtn('×2',(s.double?'Slå dobbelt point fra i ':'Giv dobbelt point i ')+name,function(){s.double=!s.double;changed()});
-        if(s.double)dbl.className='on';
-        r.appendChild(dbl);
-      }else{
-        songNo++;name=masked?'Skjult sang '+songNo:s.artist+' - '+s.title;
-        r=el('div','team');
-        r.appendChild(el('span','no',songNo+'.'));
-        r.appendChild(el('span','n small',name));
-      }
-      r.appendChild(smallBtn('▲','Flyt '+name+' op',function(){move(i,-1)},i===0));
-      r.appendChild(smallBtn('▼','Flyt '+name+' ned',function(){move(i,1)},i===last));
-      r.appendChild(smallBtn('✕','Fjern '+name,function(){cur.songs.splice(i,1);changed()}));
-      box.appendChild(r);
+      var name=s.artist+' - '+s.title,r=el('div','team');
+      r.appendChild(el('span','n small',name));
+      var b=el('button',null,'✕');b.type='button';b.setAttribute('aria-label','Fjern '+name);
+      b.addEventListener('click',function(){cur.songs.splice(i,1);changed()});
+      r.appendChild(b);box.appendChild(r);
     });
   }
-  function move(i,d){var a=cur.songs,x=a[i];a[i]=a[i+d];a[i+d]=x;changed()}
-
-  $('addround').addEventListener('click',function(){cur.songs.push({round:1,theme:'plain',double:false});changed()});
-  $('autorounds').addEventListener('click',function(){
-    var s=songsOf(cur),n=s.length;if(!n)return;
-    var mashN=n>=14?4:(n>=8?2:0),rest=n-mashN,themes=['plain','wall','speed','chop','rev'];
-    var r=Math.min(themes.length,rest),base=Math.floor(rest/r),extra=rest%r,out=[],k=0;
-    for(var t=0;t<r;t++){
-      out.push({round:1,theme:themes[t],double:false});
-      for(var c=base+(t<extra?1:0);c>0;c--)out.push(s[k++]);
-    }
-    if(mashN){out.push({round:1,theme:'mash',double:true});while(k<n)out.push(s[k++])}
-    cur.songs=out;changed();
-  });
 
   $('searchform').addEventListener('submit',function(e){
     e.preventDefault();
@@ -752,15 +608,14 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     }).catch(function(){box.textContent='Søgningen fejlede. Tjek at du er på nettet, og prøv igen.'});
   });
 
-  /* Link: #l=r.plain,123,456,r.mash2,789&n=navn  (r.<benspænd>, 2 = dobbelt point) */
+  /* Link: #l=123,456,789&n=navn. Ældre links har også rundemærker (r.plain), som springes over. */
   $('copylink').addEventListener('click',function(){
     var msg=$('linkmsg'),box=$('linkbox');msg.hidden=false;
-    if(!songsOf(cur).length){box.hidden=true;msg.textContent='Læg først sange på listen.';return}
-    var tokens=cur.songs.map(function(s){return s.round?'r.'+s.theme+(s.double?'2':''):s.id});
-    var url=location.href.split('#')[0]+'#l='+tokens.join(',')+'&n='+encodeURIComponent(cur.name);
+    if(!cur.songs.length){box.hidden=true;msg.textContent='Læg først sange på playlisten.';return}
+    var url=location.href.split('#')[0]+'#l='+cur.songs.map(function(s){return s.id}).join(',')+'&n='+encodeURIComponent(cur.name);
     box.value=url;box.hidden=false;box.focus();box.select();
-    msg.textContent='Åbn linket på den anden enhed, så ligger listen klar dér. Send det f.eks. til dig selv.';
-    try{navigator.clipboard.writeText(url).then(function(){msg.textContent='Linket er kopieret. Åbn det på den anden enhed, så ligger listen klar dér.'},function(){})}catch(e){}
+    msg.textContent='Åbn linket på den anden enhed, så ligger playlisten klar dér. Send det f.eks. til dig selv.';
+    try{navigator.clipboard.writeText(url).then(function(){msg.textContent='Linket er kopieret. Åbn det på den anden enhed, så ligger playlisten klar dér.'},function(){})}catch(e){}
   });
 
   $('astext').addEventListener('click',function(){
@@ -769,99 +624,250 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     try{navigator.clipboard.writeText(box.value).catch(function(){})}catch(e){}
   });
 
-  function disarmDelete(){delArmed=false;$('dellist').textContent='Slet listen';$('dellist').classList.remove('primary')}
+  function disarmDelete(){delArmed=false;$('dellist').textContent='Slet playlisten';$('dellist').classList.remove('primary')}
   $('dellist').addEventListener('click',function(){
-    if(!delArmed){delArmed=true;this.textContent='Tryk igen for at slette listen';this.classList.add('primary');return}
+    if(!delArmed){delArmed=true;this.textContent='Tryk igen for at slette playlisten';this.classList.add('primary');return}
     lists=lists.filter(function(l){return l!==cur});saveLists();cur=null;show('lists');
   });
 
   (function(){
     var m=location.hash.match(/^#l=([0-9a-z.,]+)(?:&n=([^&]*))?$/);if(!m)return;
-    var tokens=m[1].split(','),name='Modtaget liste';
+    var name='Modtaget playliste';
     try{if(m[2])name=decodeURIComponent(m[2])||name}catch(e){}
-    var ids=tokens.filter(function(t){return /^\d+$/.test(t)});
+    var ids=m[1].split(',').filter(function(t){return /^\d+$/.test(t)});
     if(!ids.length)return;
-    var msg=$('homemsg');msg.hidden=false;msg.textContent='Henter listen '+name+' …';
-    fetch('https://itunes.apple.com/lookup?country=dk&id='+ids.join(','))
-    .then(function(r){return r.json()}).then(function(d){
-      var by={},found=0;(d.results||[]).forEach(function(x){if(x.trackId)by[x.trackId]={id:x.trackId,artist:x.artistName,title:x.trackName}});
-      var items=[];
-      tokens.forEach(function(t){
-        var rm=t.match(/^r\.([a-z]+?)(2?)$/);
-        if(rm)items.push({round:1,theme:THEMES[rm[1]]?rm[1]:'plain',double:!!rm[2]});
-        else if(by[t]){items.push(by[t]);found++}
-      });
-      if(!found){msg.textContent='Listen i linket kunne ikke hentes.';return}
+    var msg=$('homemsg');msg.hidden=false;msg.textContent='Henter playlisten '+name+' …';
+    /* Apple svarer på højst 200 sange ad gangen */
+    var parts=[];for(var i=0;i<ids.length;i+=150)parts.push(ids.slice(i,i+150));
+    Promise.all(parts.map(function(p){
+      return fetch('https://itunes.apple.com/lookup?country=dk&id='+p.join(',')).then(function(r){return r.json()});
+    })).then(function(ds){
+      var by={};
+      ds.forEach(function(d){(d.results||[]).forEach(function(x){if(x.trackId)by[x.trackId]={id:x.trackId,artist:x.artistName,title:x.trackName}})});
+      var songs=ids.filter(function(t){return by[t]}).map(function(t){return by[t]});
+      if(!songs.length){msg.textContent='Playlisten i linket kunne ikke hentes.';return}
       var l=lists.filter(function(x){return x.name===name})[0];
-      if(l)l.songs=items;else lists.push({id:uid(),name:name,songs:items});
+      if(l)l.songs=songs;else lists.push({id:uid(),name:name,songs:songs});
       saveLists();
       try{history.replaceState(null,'',location.pathname)}catch(e){}
-      msg.textContent='Listen '+name+' med '+nSongs(found)+' er gemt på denne enhed.'+(found<ids.length?' '+(ids.length-found)+' kunne ikke findes.':'');
-    }).catch(function(){msg.textContent='Listen kunne ikke hentes. Tjek nettet, og åbn linket igen.'});
+      msg.textContent='Playlisten '+name+' med '+nSongs(songs.length)+' er gemt på denne enhed.'+(songs.length<ids.length?' '+(ids.length-songs.length)+' kunne ikke findes.':'');
+    }).catch(function(){msg.textContent='Playlisten kunne ikke hentes. Tjek nettet, og åbn linket igen.'});
   })();
 
-  /* ---------- quiz: vælg liste, hold og valg ---------- */
-  var quizList=null,opts={ordermode:'shuffle',startmode:'random',playmode:'free',premode:'on'};
-  var PLAYHELP={
-    free:'Alle hold gætter på samme sang. Det hold, der først råber det rigtige svar, får pointene.',
-    round:'Alle hører samme sang, men holdene skiftes til at svare. Holdet med turen må gætte, passe eller bede om 1 sek. mere. Ved forkert svar eller pas går turen videre. Næste sang starter hos det næste hold.',
-    own:'Hver sang tilhører ét hold. De bestemmer selv, hvor langt klippet skal være, og har ét gæt. Svarer de forkert, må de andre hold stjæle sangen til halve point. Går antallet af sange ikke op i antallet af hold, springes de sidste sange over, så alle får lige mange.'
-  };
-  $('playhelp').textContent=PLAYHELP.free;
-  function drawPick(){
-    var box=$('picklist');box.textContent='';
-    var usable=lists.concat(shared).filter(function(l){return songsOf(l).length}),headed=false;
-    $('pickempty').hidden=!!usable.length;
-    if(usable.length&&shared.indexOf(usable[0])<0){
-      box.appendChild(el('h2',null,'Egne lister'));
-      box.appendChild(el('p','small muted','Lavet af dig og gemt på denne telefon.'));
+  /* ---------- træk sange ---------- */
+  /* Samme sang kan ligge på flere playlister med hvert sit id, så den kendes på kunstner og titel. */
+  function songKey(x){
+    function clean(s){
+      s=String(s||'').toLowerCase();
+      var t=s.replace(/[\(\[][^\)\]]*[\)\]]/g,'').split(' - ')[0].replace(/[^0-9a-zà-ÿ]+/g,'');
+      return t||s.replace(/\s+/g,'');
     }
-    usable.forEach(function(l){
-      if(!headed&&shared.indexOf(l)>=0){
-        headed=true;box.appendChild(el('h2',null,'Faste lister'));
-        box.appendChild(el('p','small muted','Udgivet til alle.'));
-      }
-      box.appendChild(listButton(l,function(){chooseForQuiz(l)}));
-    });
+    return clean(String(x.artist||'').split(/ & |, | feat/i)[0])+'|'+clean(x.title);
   }
-  function chooseForQuiz(l){
-    quizList=l;
-    var rounds=l.songs.filter(function(x){return x.round}).length;
-    $('setupname').textContent=l.name||'Liste uden navn';
-    $('setupcount').textContent=nSongs(songsOf(l).length)+(rounds?' i '+rounds+(rounds===1?' runde':' runder'):'');
-    $('startmsg').hidden=true;
-    drawTeamEdit();show('setup');
+  /* sange, der er spillet på denne telefon, og hvornår: {songKey:tid} */
+  var played=load('sekundquiz.played',{});
+  function markPlayed(songs){
+    songs.forEach(function(s){played[songKey(s)]=Date.now()});
+    var keys=Object.keys(played);
+    if(keys.length>3000){
+      keys.sort(function(a,b){return played[a]-played[b]});
+      keys.slice(0,keys.length-2500).forEach(function(k){delete played[k]});
+    }
+    store('sekundquiz.played',played);
+  }
+  /* Giver en funktion draw(valgte, antal), der aldrig giver samme sang to gange. Den trækker ligeligt fra de valgte
+     playlister, tager først sange, der ikke er spillet før, og dernæst dem, det er længst siden. */
+  function newDraw(){
+    var used={};
+    return function(picked,n){
+      var out=[],from=pools.filter(function(p){return picked[p.key]}).map(function(p){
+        var a=p.songs.map(function(s){return {s:s,k:songKey(s)}});shuffle(a);return a;
+      });
+      shuffle(from);
+      function take(queues){
+        for(var more=true;more&&out.length<n;){
+          more=false;
+          queues.forEach(function(q){
+            if(out.length>=n)return;
+            while(q.length&&used[q[0].k])q.shift();
+            if(q.length){var x=q.shift();used[x.k]=true;out.push(x.s);more=true}
+          });
+        }
+      }
+      take(from.map(function(a){return a.filter(function(x){return !played[x.k]})}));
+      if(out.length<n)take(from.map(function(a){return a.slice().sort(function(x,y){return (played[x.k]||0)-(played[y.k]||0)})}));
+      shuffle(out);
+      return out;
+    };
   }
 
+  /* ---------- opsætning, fælles for alle fire spil ---------- */
+  var GAMES=[
+    {key:'free',name:'Først til svaret',short:'Alle gætter på samme sang. Den hurtigste får pointene.',
+      help:'Alle hold gætter på samme sang. Det hold, der først råber det rigtige svar, får pointene.'},
+    {key:'round',name:'Gæt på omgang',short:'Holdene skiftes til at svare på samme sang.',
+      help:'Alle hører samme sang, men holdene skiftes til at svare. Holdet med turen må gætte, passe eller bede om 1 sek. mere. Ved forkert svar eller pas går turen videre. Næste sang starter hos det næste hold.'},
+    {key:'own',name:'Hver sin sang',short:'Hvert hold får sin egen sang. Gætter de forkert, må de andre stjæle.',
+      help:'Hver sang tilhører ét hold. De bestemmer selv, hvor langt klippet skal være, og har ét gæt. Svarer de forkert, må de andre hold stjæle sangen til halve point. Går antallet af sange ikke op i antallet af hold, springes de sidste over, så alle får lige mange.'},
+    {key:'jeo',name:'Jeopardy',short:'Vælg felter på et bræt med benspænd og længder.',
+      help:'Et bræt med benspænd på den ene led og klippets længde på den anden. Holdene skiftes til at vælge et felt og har ét gæt. Korte klip giver flest point. Brættet bruger 25 sange.'}
+  ];
+  var game=GAMES[0];
+  GAMES.forEach(function(g){
+    var b=el('button','gamebtn');b.type='button';b.id='go-'+g.key;
+    b.appendChild(el('b',null,g.name));b.appendChild(el('span',null,g.short));
+    b.addEventListener('click',function(){game=g;show('setup')});
+    $('games').appendChild(b);
+  });
+
+  /* Valgene huskes til næste gang. custom er null eller én indstilling pr. runde: {theme,per,double,pools}; pools null = spillets playlister */
+  var opts=(function(){
+    var o={rounds:3,per:5,theme:'blend',startmode:'random',premode:'on',custom:null},s=load('sekundquiz.setup',{});
+    Object.keys(o).forEach(function(k){if(s&&s[k]!=null)o[k]=s[k]});
+    if(!Array.isArray(o.custom))o.custom=null;
+    if(o.custom)o.custom.forEach(function(c){if(c.theme!=='random'&&!THEMES[c.theme])c.theme='random'});
+    return o;
+  })();
+  opts.playmode='free';
+  function saveOpts(){store('sekundquiz.setup',opts)}
+  var chosen=load('sekundquiz.pools',null)||load('sekundquiz.jpools',null)||{};
+  if(!Object.keys(chosen).length)chosen={"80'erne":true,"90'erne":true,'Danske hits':true};
+
   function drawTeamEdit(){
-    ['teamedit','jteamedit'].forEach(function(boxid){
-    var box=$(boxid);box.textContent='';
+    var box=$('teamedit');box.textContent='';
     teams.forEach(function(tm,i){
       var r=el('div','line');
-      var inp=el('input');inp.type='text';inp.id=boxid+'-name-'+i;inp.value=tm.name;
+      var inp=el('input');inp.type='text';inp.id='team-name-'+i;inp.value=tm.name;
       inp.setAttribute('aria-label','Navn på hold '+(i+1));
       inp.addEventListener('input',function(){tm.name=inp.value;saveTeams()});
       var del=el('button',null,'Fjern');del.type='button';del.disabled=teams.length<2;
       del.addEventListener('click',function(){teams.splice(i,1);saveTeams();drawTeamEdit()});
       r.appendChild(inp);r.appendChild(del);box.appendChild(r);
     });
+  }
+  $('addteam').addEventListener('click',function(){teams.push({name:'Hold '+(teams.length+1),score:0});saveTeams();drawTeamEdit()});
+
+  (function(){
+    [['nrounds',10],['nper',12]].forEach(function(x){
+      for(var i=1;i<=x[1];i++){var o=el('option',null,String(i));o.value=i;$(x[0]).appendChild(o)}
+    });
+  })();
+
+  function chosenNames(c){return pools.filter(function(p){return c[p.key]}).map(function(p){return p.name})}
+  function drawSummary(){
+    var names=chosenNames(chosen);
+    $('chosenpools').textContent=names.length?'Valgt: '+names.join(', '):'Vælg en eller flere. Sangene trækkes tilfældigt.';
+    $('clearpools').hidden=!names.length;
+  }
+  function drawSegs(){
+    ['premode','startmode'].forEach(function(id){
+      Array.prototype.forEach.call($(id).children,function(c){
+        var on=c.dataset.v===opts[id];c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on));
+      });
     });
   }
-  ['addteam','jaddteam'].forEach(function(id){
-    $(id).addEventListener('click',function(){teams.push({name:'Hold '+(teams.length+1),score:0});saveTeams();drawTeamEdit()});
+  function drawSetup(){
+    refreshPools();
+    var jeo=game.key==='jeo';
+    $('setupname').textContent=game.name;$('setuphelp').textContent=game.help;
+    drawTeamEdit();
+    var box=$('setuppools');box.textContent='';
+    drawChooser(box,openGroups,chosen,function(){store('sekundquiz.pools',chosen);$('startmsg').textContent='';drawSummary()});
+    poolsNote(box);drawSummary();
+    $('roundpanel').hidden=jeo;
+    $('prewrap').hidden=jeo||game.key==='free';
+    drawSegs();drawRounds();
+  }
+  $('clearpools').addEventListener('click',function(){
+    Object.keys(chosen).forEach(function(k){delete chosen[k]});
+    store('sekundquiz.pools',chosen);drawSetup();
   });
-  ['ordermode','startmode','playmode','premode'].forEach(function(id){
+  ['premode','startmode'].forEach(function(id){
     $(id).addEventListener('click',function(e){
       var b=e.target.closest('button');if(!b)return;
-      opts[id]=b.dataset.v;
-      if(id==='playmode'){$('playhelp').textContent=PLAYHELP[opts.playmode];$('prewrap').hidden=opts.playmode==='free'}
-      Array.prototype.forEach.call(this.children,function(c){c.classList.toggle('on',c===b)});
+      opts[id]=b.dataset.v;saveOpts();drawSegs();
     });
+  });
+
+  /* Rundernes indstillinger: enten ens for alle eller tilpasset runde for runde */
+  function standardRound(i){
+    /* Blandet: første runde og derefter hver tredje er uden benspænd */
+    return {theme:opts.theme==='blend'?(i%3?'random':'plain'):opts.theme,per:opts.per,double:false,pools:null};
+  }
+  function plan(){
+    var out=[];
+    for(var i=0;i<opts.rounds;i++){
+      if(opts.custom&&!opts.custom[i])opts.custom[i]=standardRound(i);
+      out.push(opts.custom?opts.custom[i]:standardRound(i));
+    }
+    return out;
+  }
+  function roundsChanged(){saveOpts();$('startmsg').textContent='';drawRounds()}
+  var roundGroups=[];     /* hvilke grupper der er foldet ud under hver runde */
+  function drawRounds(){
+    var p=plan(),custom=!!opts.custom,sum=0;
+    $('nrounds').value=opts.rounds;$('nper').value=opts.per;$('alltheme').value=opts.theme;
+    $('perwrap').hidden=custom;$('themewrap').hidden=custom;
+    $('customize').textContent=custom?'Gør runderne ens igen':'Tilpas runderne';
+    p.forEach(function(r){sum+=r.per});
+    $('total').textContent=nSongs(sum)+' i alt. Sange, I allerede har spillet, kommer først igen, når der ikke er flere nye.';
+    var box=$('customrounds');box.textContent='';box.hidden=!custom;
+    if(!custom)return;
+    p.forEach(function(r,i){
+      var c=el('div','custom'),no='runde '+(i+1);
+      c.appendChild(el('h2',null,'Runde '+(i+1)));
+      var sel=el('select');sel.id='round-theme-'+i;sel.setAttribute('aria-label','Benspænd i '+no);
+      [['random','Tilfældigt benspænd']].concat(THEME_ORDER.map(function(k){return [k,THEMES[k].name]})).forEach(function(x){
+        var o=el('option',null,x[1]);o.value=x[0];sel.appendChild(o);
+      });
+      sel.value=r.theme;sel.addEventListener('change',function(){r.theme=sel.value;saveOpts()});
+      c.appendChild(sel);
+      var line=el('div','line'),num=el('select');num.id='round-per-'+i;num.setAttribute('aria-label','Antal sange i '+no);
+      for(var q=1;q<=12;q++){var y=el('option',null,nSongs(q));y.value=q;num.appendChild(y)}
+      num.value=r.per;num.addEventListener('change',function(){r.per=+num.value;roundsChanged()});
+      var dbl=el('button',r.double?'on':null,'Dobbelt point');dbl.type='button';dbl.setAttribute('aria-pressed',String(!!r.double));
+      dbl.addEventListener('click',function(){r.double=!r.double;roundsChanged()});
+      line.appendChild(num);line.appendChild(dbl);c.appendChild(line);
+      if(r.pools){
+        var info=el('p','small');c.appendChild(info);
+        var names=function(){
+          var a=chosenNames(r.pools);
+          info.textContent=a.length?'Kun fra: '+a.join(', '):'Vælg playlister til denne runde.';
+        };
+        names();
+        roundGroups[i]=roundGroups[i]||{live:true,own:true,fixed:true};
+        drawChooser(c,roundGroups[i],r.pools,function(){saveOpts();$('startmsg').textContent='';names()});
+      }
+      var pb=el('button',null,r.pools?'Brug spillets playlister':'Vælg andre playlister til runden');pb.type='button';
+      pb.addEventListener('click',function(){r.pools=r.pools?null:{};roundsChanged()});
+      c.appendChild(pb);
+      box.appendChild(c);
+    });
+  }
+  $('nrounds').addEventListener('change',function(){opts.rounds=+this.value;roundsChanged()});
+  $('nper').addEventListener('change',function(){opts.per=+this.value;roundsChanged()});
+  $('alltheme').addEventListener('change',function(){opts.theme=this.value;roundsChanged()});
+  $('customize').addEventListener('click',function(){opts.custom=opts.custom?null:plan();roundsChanged()});
+
+  $('start').addEventListener('click',function(){
+    var msg=$('startmsg');msg.textContent='';
+    refreshPools();
+    var err=game.key==='jeo'?buildBoard():buildQuiz();
+    if(err){msg.textContent=err;return}
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext;
+      ctx=ctx||new AC();
+      if(ctx.state==='suspended')ctx.resume();
+      try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    }catch(e){msg.textContent='Browseren kan ikke afspille lyd her. Prøv at åbne siden i Safari.';return}
+    teams.forEach(function(t){t.score=0;t.joker=false});saveTeams();
+    if(game.key==='jeo'){drawBoard();show('jboard')}
+    else{opts.playmode=game.key;idx=0;enter()}
   });
 
   /* ---------- quiz: forløb ---------- */
   /* rounds: [{theme,double}]; steps: [{r:rundeindeks, n:nummer i runden, songs:[1 eller 2 sange]}] */
-  var rounds=[],steps=[],idx=0,L=1,step=null,showRounds=false;
+  var rounds=[],steps=[],idx=0,L=1,step=null;
   var ctx=null,src=null,bus=null,hallIR=null,loadToken=0,playToken=0;
   var POINTS=[12,10,9,8,7,6,5,4,3,2];
   /* benspændet for den aktuelle sang; i en Blandet-runde har hver sang sit eget */
@@ -884,57 +890,57 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   function bonus(){return 2*(rounds[step.r].double?2:1)}
   function worth(){return (POINTS[L-1]||1)*(rounds[step.r].double?2:1)}
 
+  /* Trækker sange og benspænd til spillet. Giver en fejltekst, hvis playlisterne ikke rækker. */
+  var draw=null;
   function buildQuiz(){
-    var groups=[],g=null;
-    quizList.songs.forEach(function(x){
-      if(x.round){g={theme:x.theme,double:!!x.double,songs:[]};groups.push(g)}
-      else{if(!g){g={theme:'plain',double:false,songs:[]};groups.push(g)}g.songs.push(x)}
-    });
-    groups=groups.filter(function(x){return x.songs.length});
-    showRounds=quizList.songs.some(function(x){return x.round});
-    rounds=[];steps=[];
-    groups.forEach(function(gr,ri){
-      rounds.push({theme:gr.theme,double:gr.double});
-      var s=gr.songs.slice(),n=0;
-      if(gr.theme==='mash'){
-        for(var i=0;i<s.length;i+=2)steps.push({r:ri,n:n++,songs:s.slice(i,i+2)});
-      }else{
-        if(opts.ordermode==='shuffle')shuffle(s);
-        var bag=[];
-        s.forEach(function(x){
-          var st={r:ri,n:n++,songs:[x]};
-          if(gr.theme==='mix'){
-            /* træk uden gentagelser, til alle benspænd har været brugt, og start så forfra */
-            if(!bag.length){bag=RANDOM_SONG.slice();shuffle(bag)}
-            st.theme=bag.pop();
-          }
-          steps.push(st);
-        });
+    var p=plan(),usedThemes={},newRounds=[],newSteps=[];
+    if(!chosenNames(chosen).length&&p.some(function(r){return !r.pools}))return 'Vælg mindst én playliste.';
+    draw=newDraw();
+    p.forEach(function(r){if(r.theme!=='random')usedThemes[r.theme]=true});
+    for(var ri=0;ri<p.length;ri++){
+      var r=p[ri],t=r.theme,from=r.pools||chosen;
+      if(!chosenNames(from).length)return 'Vælg playlister til runde '+(ri+1)+'.';
+      if(t==='random'){
+        /* helst et benspænd, spillet ikke har i forvejen */
+        var left=RANDOM_ROUND.filter(function(k){return !usedThemes[k]});
+        if(!left.length)left=RANDOM_ROUND;
+        t=left[Math.floor(Math.random()*left.length)];usedThemes[t]=true;
       }
-    });
-    /* Hver sin sang: spring de sidste sange over, så alle hold får lige mange */
-    var tn=teams.length,keep=steps.length-steps.length%tn;
-    if(opts.playmode==='own'&&tn>1&&keep>0&&keep<steps.length){
-      steps.length=keep;
-      rounds.length=steps[keep-1].r+1;
+      var need=t==='mash'?r.per+r.per%2:r.per,s=draw(from,need);      /* Dobbeltsengen skal have et lige antal */
+      if(s.length<need)return 'Der er ikke sange nok til runde '+(ri+1)+'. Vælg flere playlister eller færre sange.';
+      newRounds.push({theme:t,double:!!r.double,from:from});
+      addSteps(ri,t,s);
     }
+    function addSteps(ri,t,s){
+      var n=0,bag=[];
+      if(t==='mash'){
+        for(var i=0;i<s.length;i+=2)newSteps.push({r:ri,n:n++,songs:s.slice(i,i+2)});
+        return;
+      }
+      s.forEach(function(x){
+        var st={r:ri,n:n++,songs:[x]};
+        if(t==='mix'){
+          /* træk uden gentagelser, til alle benspænd har været brugt, og start så forfra */
+          if(!bag.length){bag=RANDOM_SONG.slice();shuffle(bag)}
+          st.theme=bag.pop();
+        }
+        newSteps.push(st);
+      });
+    }
+    /* Hver sin sang: spring de sidste sange over, så alle hold får lige mange */
+    var tn=teams.length,keep=newSteps.length-newSteps.length%tn;
+    if(game.key==='own'&&tn>1&&keep>0&&keep<newSteps.length){
+      newSteps.length=keep;
+      newRounds.length=newSteps[keep-1].r+1;
+    }
+    rounds=newRounds;steps=newSteps;
+    return '';
   }
-
-  $('start').addEventListener('click',function(){
-    try{
-      var AC=window.AudioContext||window.webkitAudioContext;
-      ctx=ctx||new AC();
-      if(ctx.state==='suspended')ctx.resume();
-      try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-    }catch(e){$('startmsg').hidden=false;$('startmsg').textContent='Browseren kan ikke afspille lyd her. Prøv at åbne siden i Safari.';return}
-    teams.forEach(function(t){t.score=0;t.joker=false});saveTeams();
-    buildQuiz();idx=0;enter();
-  });
 
   function enter(){
     step=steps[idx];
     var newRound=idx===0||steps[idx-1].r!==step.r;
-    if(showRounds&&newRound){
+    if(newRound){
       var rd=rounds[step.r],t=THEMES[rd.theme];
       var count=steps.filter(function(s){return s.r===step.r}).length;
       $('roundno').textContent='Runde '+(step.r+1)+' af '+rounds.length;
@@ -1167,16 +1173,19 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     /* sabotage og sats findes kun i runder uden benspænd */
     if(opts.playmode!=='free'&&opts.premode==='on'&&theme()==='plain')step.phase='pre';
     $('answer').hidden=true;$('reveal').hidden=false;
-    $('roundlabel').textContent=showRounds?'Runde '+(step.r+1)+' · '+THEMES[rounds[step.r].theme].name+(rounds[step.r].double?' · dobbelt point':''):'';
+    $('roundlabel').textContent='Runde '+(step.r+1)+' · '+THEMES[rounds[step.r].theme].name+(rounds[step.r].double?' · dobbelt point':'');
     $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1)+' af '+steps.length;
     $('songof').textContent='';
     /* Knappen nederst: første tryk viser svaret og spiller sangen, andet tryk går videre */
-    step.nextLabel=idx===steps.length-1?'Afslut quizzen':(steps[idx+1].r!==step.r&&showRounds?'Næste runde':'Næste sang');
+    step.nextLabel=idx===steps.length-1?'Afslut spillet':(steps[idx+1].r!==step.r?'Næste runde':'Næste sang');
     step.outro=false;
     $('next').textContent='Vis svaret og spil hele sangen';
     drawLen();
-    var my=++loadToken,st=step;
     $('play').disabled=true;$('more').disabled=true;
+    loadStep(3);
+  }
+  function loadStep(tries){
+    var my=++loadToken,st=step;
     $('status').textContent='Henter …';
     fetchTracks(st.songs).then(function(tr){
       if(my!==loadToken)return;
@@ -1186,6 +1195,9 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       gate();
     }).catch(function(){
       if(my!==loadToken)return;
+      /* sangen kunne ikke hentes: træk en ny fra rundens playlister, og prøv igen */
+      var other=tries>0?draw(rounds[st.r].from,st.songs.length):[];
+      if(other.length===st.songs.length){st.songs=other;loadStep(tries-1);return}
       $('status').textContent='Sangen kunne ikke hentes. Tjek at telefonen er på nettet, eller gå videre.';
       st.outro=true;$('next').textContent=st.nextLabel;
     });
@@ -1272,6 +1284,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   /* Spiller len sekunders lyttetid af den aktuelle opgave. plain = uden benspænd. */
   function playClip(len,plain,toEnd){
     if(!step.tracks)return;
+    if(!step.marked){step.marked=true;markPlayed(step.songs)}
     stop();
     if(ctx.state==='suspended')ctx.resume();
     var t=plain?'plain':theme(),sr=ctx.sampleRate;
@@ -1383,40 +1396,20 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   /* ---------- Jeopardy: et bræt med benspænd på den ene led og klippets længde på den anden ---------- */
   var JROWS=[{len:1,pts:12},{len:2,pts:10},{len:4,pts:8},{len:6,pts:6},{len:10,pts:3}];
   var JTHEMES=['rev','water','wall','speed','chop','preecho','phones','wobble'];   /* ikke Tom domkirke og Dobbeltsengen */
-  var JBONUS=2,jeo=null,jcell=null,jsel=load('sekundquiz.jpools',{});
-  $('go-jeo').addEventListener('click',function(){$('jmsg').textContent='';drawTeamEdit();show('jsetup')});
-  function drawJSetup(){
-    var box=$('jpools');box.textContent='';
-    refreshPools();
-    if(!filePools.length)box.appendChild(el('p','small muted','Henter puljerne …'));
-    drawPools(box,function(pl){return jsel[pl.key]},function(pl){
-      if(jsel[pl.key])delete jsel[pl.key];else jsel[pl.key]=true;
-      store('sekundquiz.jpools',jsel);$('jmsg').textContent='';drawJSetup();
-    });
-  }
-  $('jstart').addEventListener('click',function(){
-    var seen={},songs=[],need=JROWS.length*5;
-    pools.forEach(function(pl){
-      if(!jsel[pl.key])return;
-      pl.songs.forEach(function(x){if(!x.round&&!seen[x.id]){seen[x.id]=true;songs.push(x)}});
-    });
-    if(!songs.length){$('jmsg').textContent='Vælg mindst én pulje med sange.';return}
-    if(songs.length<need){$('jmsg').textContent='De valgte puljer har kun '+songs.length+' sange. Brættet skal bruge '+need+', så vælg en pulje mere.';return}
-    try{
-      var AC=window.AudioContext||window.webkitAudioContext;
-      ctx=ctx||new AC();
-      if(ctx.state==='suspended')ctx.resume();
-      try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-    }catch(e){$('jmsg').textContent='Browseren kan ikke afspille lyd her. Prøv at åbne siden i Safari.';return}
-    shuffle(songs);
+  var JBONUS=2,jeo=null,jcell=null;
+  function buildBoard(){
+    var need=JROWS.length*5;
+    if(!chosenNames(chosen).length)return 'Vælg mindst én playliste.';
+    draw=newDraw();
+    var songs=draw(chosen,need);
+    if(songs.length<need)return 'De valgte playlister har kun '+nSongs(songs.length)+'. Brættet skal bruge '+need+', så vælg en playliste mere.';
     var extra=JTHEMES.slice();shuffle(extra);
     var cols=['plain'].concat(extra.slice(0,4));
-    jeo={cols:cols,turn:0,spare:songs.slice(need),cells:JROWS.map(function(row,r){
+    jeo={cols:cols,turn:0,cells:JROWS.map(function(row,r){
       return cols.map(function(c,k){return {song:songs[r*5+k],done:false}});
     })};
-    teams.forEach(function(t){t.score=0;t.joker=false});saveTeams();
-    drawBoard();show('jboard');
-  });
+    return '';
+  }
   function jLeft(){var n=0;jeo.cells.forEach(function(row){row.forEach(function(c){if(!c.done)n++})});return n}
   function drawBoard(){
     var g=$('jgrid');g.textContent='';
@@ -1478,7 +1471,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     }).catch(function(){
       if(my!==loadToken)return;
       /* sangen kunne ikke hentes: byt den ud med en reserve og prøv igen */
-      if(tries>0&&jeo.spare.length){cell.song=jeo.spare.pop();st.songs=[cell.song];loadCell(tries-1);return}
+      var other=tries>0?draw(chosen,1):[];
+      if(other.length){cell.song=other[0];st.songs=other;loadCell(tries-1);return}
       $('status').textContent='Sangen kunne ikke hentes. Tjek at telefonen er på nettet, og fortryd valget for at prøve igen.';
     });
   }
