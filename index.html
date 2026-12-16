@@ -198,10 +198,10 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   </div>
 
   <div class="panel">
-    <h2>Gør listen fælles</h2>
+    <h2>Udgiv listen til alle</h2>
     <button id="astext" type="button">Vis listen som tekst</button>
     <textarea id="textbox" readonly hidden rows="8" aria-label="Listen som tekst"></textarea>
-    <p id="textmsg" class="small muted" hidden>Fælles lister er tekstfiler, der ligger sammen med siden. Send denne tekst til den, der passer siden, så kan listen lægges op og ses af alle.</p>
+    <p id="textmsg" class="small muted" hidden>Faste lister er tekstfiler, der ligger sammen med siden. Send denne tekst til den, der passer siden, så kan listen lægges op og ses af alle.</p>
   </div>
 
   <button id="dellist" type="button">Slet listen</button>
@@ -500,13 +500,13 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   /* ---------- planlæg: alle lister ---------- */
   function drawLists(){
     var box=$('listlist');box.textContent='';
-    box.appendChild(el('h2',null,'Dine egne lister'));
+    box.appendChild(el('h2',null,'Egne lister'));
     box.appendChild(el('p','small muted',lists.length?'Lavet af dig og gemt på denne telefon.':'Du har ingen lister endnu.'));
     lists.forEach(function(l){box.appendChild(listButton(l,function(){openEdit(l)}))});
     var sb=$('sharedlists');sb.textContent='';
     if(!shared.length)return;
-    sb.appendChild(el('h2',null,'Fælles lister'));
-    sb.appendChild(el('p','small muted','Udgivet til alle. Tryk på en fælles liste for at kopiere den til dine egne, så du kan rette i den.'));
+    sb.appendChild(el('h2',null,'Faste lister'));
+    sb.appendChild(el('p','small muted','Udgivet til alle. Tryk på en fast liste for at kopiere den til dine egne, så du kan rette i den.'));
     shared.forEach(function(l){sb.appendChild(listButton(l,function(){
       var taken=lists.some(function(x){return x.name===l.name});
       var c={id:uid(),name:l.name+(taken?' (kopi)':''),songs:JSON.parse(JSON.stringify(l.songs))};
@@ -520,48 +520,55 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
 
   /* ---------- planlæg: lav en quiz for mig ---------- */
   /* Sangpuljer er tekstfiler i mappen pools/ i samme format som de fælles lister. */
-  var pools=[],makeRounds=[];     /* makeRounds: [{theme:'random'|benspænd, pools:{puljeindeks:true}}] */
+  var filePools=[],pools=[],makeRounds=[];     /* makeRounds: [{theme:'random'|benspænd, pools:{puljens key:true}}] */
+  /* Puljerne er filerne plus de lister, man selv har lavet. Skjulte lister (lavet af "Lav en quiz for mig") er ikke med. */
+  function refreshPools(){
+    pools=filePools.concat(lists.filter(function(l){return !l.secret&&songsOf(l).length}).map(function(l){
+      return {key:'egen:'+l.id,name:l.name||'Liste uden navn',type:'own',songs:songsOf(l)};
+    }));
+  }
   fetch('pools/index.txt',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
     var files=t.split(/\r?\n/).map(function(x){return x.trim()}).filter(function(x){return /^[\w.-]+\.txt$/.test(x)});
     return Promise.all(files.map(function(f){
       return fetch('pools/'+f,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).catch(function(){return ''});
     }));
   }).then(function(texts){
-    pools=texts.map(parseText).filter(function(l){return l.name&&l.songs.length});
-    drawMake();
+    filePools=texts.map(parseText).filter(function(l){return l.name&&l.songs.length});
+    filePools.forEach(function(l){l.key=l.name;l.type=l.group==='Live'?'live':'fixed'});
+    /* faste puljer: årtier og temaer først, så playlisterne */
+    filePools=filePools.filter(function(l){return l.group!=='Mine'}).concat(filePools.filter(function(l){return l.group==='Mine'}));
+    drawMake();drawJSetup();
   }).catch(function(){});
   $('go-make').addEventListener('click',function(){$('makemsg').textContent='';show('make')});
-  /* Puljerne vises efter type. Typen står i filens "gruppe:"-linje. */
+  /* Puljerne vises efter type. */
   var GROUPS=[
-    {key:'Live',name:'Live',help:'Hitlister, der opdateres automatisk hver dag'},
-    {key:'Mine',name:'Mine',help:'Fra mine egne Spotify-playlister. Ændrer sig ikke af sig selv'},
-    {key:'Standard',name:'Standard',help:'Faste puljer efter årti og tema. Ændrer sig ikke af sig selv'}
+    {key:'live',name:'Dynamiske',help:'Hitlister, der opdateres automatisk hver dag'},
+    {key:'own',name:'Egne',help:'Dem, du selv har lavet på denne telefon'},
+    {key:'fixed',name:'Faste',help:'Årtier, temaer og playlister, der ikke ændrer sig'}
   ];
   function drawPools(box,isOn,toggle){
     GROUPS.forEach(function(g){
-      var inGroup=function(pl){
-        var known=GROUPS.some(function(x){return x.key===pl.group});
-        return (known?pl.group:'Standard')===g.key;
-      };
+      var inGroup=function(pl){return pl.type===g.key};
       if(!pools.some(inGroup))return;
       var head=el('div','grouphead'),name=el('b',null);
-      if(g.key==='Live')name.appendChild(el('span','dot'));
+      if(g.key==='live')name.appendChild(el('span','dot'));
       name.appendChild(document.createTextNode(g.name));
       head.appendChild(name);head.appendChild(el('span','small muted',g.help));
       box.appendChild(head);
       var chips=el('div','chips');
-      pools.forEach(function(pl,j){
+      pools.forEach(function(pl){
         if(!inGroup(pl))return;
-        var on=!!isOn(pl,j);
-        var b=el('button',(g.key==='Live'?'live':'')+(on?' on':''),pl.name);b.type='button';
+        var on=!!isOn(pl);
+        var b=el('button',(g.key==='live'?'live':'')+(on?' on':''),pl.name);b.type='button';
         b.setAttribute('aria-pressed',String(on));
-        b.addEventListener('click',function(){toggle(pl,j)});
+        b.addEventListener('click',function(){toggle(pl)});
         chips.appendChild(b);
       });
       box.appendChild(chips);
     });
   }
   function drawMake(){
+    refreshPools();
     var n=+$('makecount').value;
     while(makeRounds.length<n){
       var prev=makeRounds[makeRounds.length-1];
@@ -569,7 +576,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     }
     makeRounds.length=n;
     $('makego').disabled=!pools.length;
-    if(!pools.length)$('makemsg').textContent='Sangpuljerne er ikke hentet endnu. Tjek nettet, og prøv igen om lidt.';
+    if(!filePools.length)$('makemsg').textContent='Sangpuljerne er ikke hentet endnu. Tjek nettet, og prøv igen om lidt.';
     var box=$('makerounds');box.textContent='';
     makeRounds.forEach(function(r,i){
       var p=el('div','panel');
@@ -589,14 +596,14 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
       num.addEventListener('change',function(){r.per=+num.value});
       p.appendChild(num);
       p.appendChild(el('p','small muted','Sange fra (vælg en eller flere puljer)'));
-      drawPools(p,function(pl,j){return r.pools[j]},function(pl,j){r.pools[j]=!r.pools[j];$('makemsg').textContent='';drawMake()});
+      drawPools(p,function(pl){return r.pools[pl.key]},function(pl){r.pools[pl.key]=!r.pools[pl.key];$('makemsg').textContent='';drawMake()});
       box.appendChild(p);
     });
   }
   $('makecount').addEventListener('change',drawMake);
   $('makego').addEventListener('click',function(){
     for(var i=0;i<makeRounds.length;i++){
-      if(!pools.some(function(pl,j){return makeRounds[i].pools[j]})){
+      if(!pools.some(function(pl){return makeRounds[i].pools[pl.key]})){
         $('makemsg').textContent='Vælg mindst én sangpulje til runde '+(i+1)+'.';return;
       }
     }
@@ -610,8 +617,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     makeRounds.forEach(function(r){if(r.theme!=='random')usedThemes[r.theme]=true});
     makeRounds.forEach(function(r,ri){
       var cand=[],t=r.theme;
-      pools.forEach(function(pl,j){
-        if(!r.pools[j])return;
+      pools.forEach(function(pl){
+        if(!r.pools[pl.key])return;
         if(names.indexOf(pl.name)<0)names.push(pl.name);
         cand=cand.concat(pl.songs);
       });
@@ -807,12 +814,12 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     var usable=lists.concat(shared).filter(function(l){return songsOf(l).length}),headed=false;
     $('pickempty').hidden=!!usable.length;
     if(usable.length&&shared.indexOf(usable[0])<0){
-      box.appendChild(el('h2',null,'Dine egne lister'));
+      box.appendChild(el('h2',null,'Egne lister'));
       box.appendChild(el('p','small muted','Lavet af dig og gemt på denne telefon.'));
     }
     usable.forEach(function(l){
       if(!headed&&shared.indexOf(l)>=0){
-        headed=true;box.appendChild(el('h2',null,'Fælles lister'));
+        headed=true;box.appendChild(el('h2',null,'Faste lister'));
         box.appendChild(el('p','small muted','Udgivet til alle.'));
       }
       box.appendChild(listButton(l,function(){chooseForQuiz(l)}));
@@ -1381,16 +1388,17 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   $('go-jeo').addEventListener('click',function(){$('jmsg').textContent='';drawTeamEdit();show('jsetup')});
   function drawJSetup(){
     var box=$('jpools');box.textContent='';
-    if(!pools.length){box.appendChild(el('p','small muted','Henter puljerne …'));return}
-    drawPools(box,function(pl){return jsel[pl.name]},function(pl){
-      if(jsel[pl.name])delete jsel[pl.name];else jsel[pl.name]=true;
+    refreshPools();
+    if(!filePools.length)box.appendChild(el('p','small muted','Henter puljerne …'));
+    drawPools(box,function(pl){return jsel[pl.key]},function(pl){
+      if(jsel[pl.key])delete jsel[pl.key];else jsel[pl.key]=true;
       store('sekundquiz.jpools',jsel);$('jmsg').textContent='';drawJSetup();
     });
   }
   $('jstart').addEventListener('click',function(){
     var seen={},songs=[],need=JROWS.length*5;
     pools.forEach(function(pl){
-      if(!jsel[pl.name])return;
+      if(!jsel[pl.key])return;
       pl.songs.forEach(function(x){if(!x.round&&!seen[x.id]){seen[x.id]=true;songs.push(x)}});
     });
     if(!songs.length){$('jmsg').textContent='Vælg mindst én pulje med sange.';return}
