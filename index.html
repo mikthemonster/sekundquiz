@@ -534,9 +534,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     }));
   }).then(function(texts){
     filePools=texts.map(parseText).filter(function(l){return l.name&&l.songs.length});
-    filePools.forEach(function(l){l.key=l.name;l.type=l.group==='Live'?'live':'fixed'});
-    /* faste puljer: årtier og temaer først, så playlisterne */
-    filePools=filePools.filter(function(l){return l.group!=='Mine'}).concat(filePools.filter(function(l){return l.group==='Mine'}));
+    filePools.forEach(function(l){l.key=l.name;l.type=l.group==='Live'?'live':l.group==='Mine'?'dj':'fixed'});
     drawMake();drawJSetup();
   }).catch(function(){});
   $('go-make').addEventListener('click',function(){$('makemsg').textContent='';show('make')});
@@ -544,7 +542,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   var GROUPS=[
     {key:'live',name:'Dynamiske',help:'Hitlister, der opdateres automatisk hver dag'},
     {key:'own',name:'Egne',help:'Dem, du selv har lavet på denne telefon'},
-    {key:'fixed',name:'Faste',help:'Årtier, temaer og playlister, der ikke ændrer sig'}
+    {key:'fixed',name:'Årtier og temaer',help:'De sikre valg, som alle kan være med på'},
+    {key:'dj',name:'Fra DJ-pulten',help:'Håndplukkede playlister til fest og dansegulv'}
   ];
   function drawPools(box,isOn,toggle){
     GROUPS.forEach(function(g){
