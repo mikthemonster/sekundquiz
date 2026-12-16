@@ -105,6 +105,8 @@ details.group[open] summary::after{transform:rotate(-135deg)}
 details.group summary:focus-visible{outline:3px solid var(--brass);outline-offset:2px;border-radius:6px}
 details.group .grouphead{flex:1;min-width:0;margin:0}
 details.group>.chips,details.group>.stack{margin-top:8px}
+.check{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:600;cursor:pointer}
+.check input{width:26px;height:26px;margin:0;flex:none;accent-color:var(--brass)}
 .custom{border-top:1.5px solid var(--brass);padding-top:12px;display:flex;flex-direction:column;gap:10px}
 .dock{position:sticky;bottom:0;margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 82%,transparent);display:flex;flex-direction:column;gap:6px}
 .dock p{background:var(--bg)}
@@ -214,11 +216,11 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       <div class="stack" id="perwrap"><label class="small muted" for="nper">Sange pr. runde</label><select id="nper"></select></div>
     </div>
     <div class="stack" id="themewrap">
-      <label class="small muted" for="alltheme">Benspænd</label>
+      <label class="check"><input id="allmix" type="checkbox">Tilfældigt benspænd pr. sang</label>
+      <label class="small muted" for="alltheme" id="allthemelabel">Benspænd</label>
       <select id="alltheme">
         <option value="blend">Blandet: hver tredje runde uden</option>
-        <option value="random">Tilfældigt i hver runde</option>
-        <option value="mix">Nyt for hver sang</option>
+        <option value="random">Ét tilfældigt for hver runde</option>
         <option value="plain">Ingen benspænd</option>
       </select>
     </div>
@@ -806,7 +808,10 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   var roundGroups=[];     /* hvilke grupper der er foldet ud under hver runde */
   function drawRounds(){
     var p=plan(),custom=!!opts.custom,sum=0;
-    $('nrounds').value=opts.rounds;$('nper').value=opts.per;$('alltheme').value=opts.theme;
+    $('nrounds').value=opts.rounds;$('nper').value=opts.per;
+    var allmix=opts.theme==='mix';
+    $('allmix').checked=allmix;$('alltheme').hidden=$('allthemelabel').hidden=allmix;
+    if(!allmix)$('alltheme').value=opts.theme;
     $('perwrap').hidden=custom;$('themewrap').hidden=custom;
     $('customize').textContent=custom?'Gør runderne ens igen':'Tilpas runderne';
     p.forEach(function(r){sum+=r.per});
@@ -816,11 +821,15 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     p.forEach(function(r,i){
       var c=el('div','custom'),no='runde '+(i+1);
       c.appendChild(el('h2',null,'Runde '+(i+1)));
-      var sel=el('select');sel.id='round-theme-'+i;sel.setAttribute('aria-label','Benspænd i '+no);
-      [['random','Tilfældigt benspænd']].concat(THEME_ORDER.map(function(k){return [k,THEMES[k].name]})).forEach(function(x){
+      var lab=el('label','check'),chk=el('input');chk.type='checkbox';chk.id='round-mix-'+i;chk.checked=r.theme==='mix';
+      lab.appendChild(chk);lab.appendChild(document.createTextNode('Tilfældigt benspænd pr. sang'));
+      chk.addEventListener('change',function(){setMix(r,chk.checked,'random')});c.appendChild(lab);
+      var sel=el('select');sel.hidden=chk.checked;sel.id='round-theme-'+i;sel.setAttribute('aria-label','Benspænd i '+no);
+      [['random','Ét tilfældigt for hele runden']].concat(THEME_ORDER.filter(function(k){return k!=='mix'}).map(function(k){return [k,THEMES[k].name]})).forEach(function(x){
         var o=el('option',null,x[1]);o.value=x[0];sel.appendChild(o);
       });
-      sel.value=r.theme;sel.addEventListener('change',function(){r.theme=sel.value;saveOpts()});
+      if(!chk.checked)sel.value=r.theme;
+      sel.addEventListener('change',function(){r.theme=sel.value;saveOpts()});
       c.appendChild(sel);
       var line=el('div','line'),num=el('select');num.id='round-per-'+i;num.setAttribute('aria-label','Antal sange i '+no);
       for(var q=1;q<=12;q++){var y=el('option',null,nSongs(q));y.value=q;num.appendChild(y)}
@@ -846,6 +855,12 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   }
   $('nrounds').addEventListener('change',function(){opts.rounds=+this.value;roundsChanged()});
   $('nper').addEventListener('change',function(){opts.per=+this.value;roundsChanged()});
+  /* Benspænd pr. sang er temaet 'mix'. Slås det fra igen, kommer det forrige valg tilbage. */
+  function setMix(o,on,fallback){
+    if(on){o.before=o.theme;o.theme='mix'}else o.theme=o.before&&o.before!=='mix'?o.before:fallback;
+    roundsChanged();
+  }
+  $('allmix').addEventListener('change',function(){setMix(opts,this.checked,'blend')});
   $('alltheme').addEventListener('change',function(){opts.theme=this.value;roundsChanged()});
   $('customize').addEventListener('click',function(){opts.custom=opts.custom?null:plan();roundsChanged()});
 
