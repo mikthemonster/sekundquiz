@@ -893,7 +893,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   /* Smølf eller snegl skifter mellem halv og dobbelt fart: pr. sang, men pr. omgang i Hver sin sang, så holdene får det samme */
   function fast(){return (game.key==='own'?Math.floor(idx/teams.length):step.n)%2===1}
   /* Ekstra benspænd fra sabotage eller sats. Kun dem, der kan lægges oven på et andet, og aldrig oven på Tom domkirke. */
-  var SABOTAGE=4,DOUBLETIME=3;
+  var SABOTAGE=4,DOUBLETIME=3,JOKER=6;   /* jokeren koster det dobbelte i runder med dobbelt point */
   function extraChoices(){
     var base=theme(),damp={wall:1,water:1,phones:1};
     if(base==='precave')return [];
@@ -1043,7 +1043,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     $('bonushelp').textContent=turns?'':'Tryk på det, holdet gættede. Tryk igen for at fortryde.';
     $('bonushelp').hidden=turns;
     $('jokerhelp').hidden=!turns&&!canJoker;
-    $('jokerhelp').textContent=turns?'Butik: holdet med turen kan købe for sine point. Prisen betales, uanset om svaret er rigtigt, og man kan ikke købe for mere, end man har. En joker fjerner benspændet for holdets eget forsøg, og dobbelt tid gør hvert sekund dobbelt så langt.'
+    $('jokerhelp').textContent=turns?'Butik: holdet med turen kan købe for sine point. Prisen betales, uanset om svaret er rigtigt, og man kan ikke købe for mere, end man har. En joker fjerner benspændet for holdets eget forsøg, men kan ikke købes, når holdet selv har satset, og dobbelt tid gør hvert sekund dobbelt så langt.'
       :'Joker: holdet hører klippet uden benspænd, men får kun halve point for titlen. Én joker pr. hold.';
   }
 
@@ -1161,7 +1161,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     var first=(String(song.artist||'').match(/[0-9A-Za-zÀ-ÿ]/)||[''])[0].toUpperCase();
     var words=title?title.split(/\s+/).length:0;
     var goods=[];
-    if(theme()!=='plain'||step.extra)goods.push({key:'joker',label:'Joker',price:5,off:step.plain});
+    if(theme()!=='plain'||step.extra)goods.push({key:'joker',label:'Joker',price:JOKER*(rounds[step.r].double?2:1),off:step.plain||staked});
     goods.push({key:'dtime',label:'Dobbelt tid',price:DOUBLETIME,off:step.dtime});
     goods.push({key:'year',label:'Årstal',price:2,off:!tr||!tr.year,text:'Sangen udkom i '+(tr&&tr.year)+'.'});
     goods.push({key:'letter',label:'Første bogstav',price:2,off:!first,text:'Kunstnerens navn begynder med '+first+'.'});
