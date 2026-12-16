@@ -365,6 +365,8 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   </div>
   <div class="panel" id="jjudge">
     <p class="small muted" id="jjudgehelp"></p>
+    <button id="jshow" type="button">Vis svaret</button>
+    <p class="answer" id="jpeek" hidden></p>
     <button id="jright" type="button" class="primary"></button>
     <button id="jrightb" type="button" class="primary"></button>
     <button id="jwrong" type="button">Forkert</button>
@@ -1443,6 +1445,7 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
     $('jrightb').textContent='Titel og kunstner +'+(row.pts+JBONUS);
     $('jjudge').hidden=false;$('jdone').hidden=true;$('jback').hidden=true;$('jundo').hidden=false;
     $('jplay').disabled=true;
+    $('jshow').hidden=false;$('jpeek').hidden=true;
     show('jcell');
     loadCell(3);
   }
@@ -1472,6 +1475,12 @@ select{min-height:44px;padding:8px 10px;font-weight:700}
   $('jright').addEventListener('click',function(){judge(jcell.row.pts)});
   $('jrightb').addEventListener('click',function(){judge(jcell.row.pts+JBONUS)});
   $('jwrong').addEventListener('click',function(){judge(0)});
+  /* svaret vises, så den der holder telefonen kan dømme; herefter kan valget ikke fortrydes */
+  $('jshow').addEventListener('click',function(){
+    var song=jcell.cell.song;
+    $('jpeek').textContent=song.artist+' - '+song.title;
+    $('jpeek').hidden=false;$('jshow').hidden=true;$('jundo').hidden=true;
+  });
   $('jfull').addEventListener('click',function(){playClip(0,true,true)});
   $('jundo').addEventListener('click',function(){stop();loadToken++;$('status').textContent='';drawBoard();show('jboard')});
   $('jback').addEventListener('click',function(){
