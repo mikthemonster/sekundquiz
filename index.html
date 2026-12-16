@@ -220,7 +220,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       <div class="stack" id="perwrap"><label class="small muted" for="nper">Sange pr. runde</label><select id="nper"></select></div>
     </div>
     <div class="stack" id="themewrap">
-      <label class="check"><input id="allmix" type="checkbox">Tilfældigt benspænd pr. sang</label>
+      <label class="check"><input id="allmix" type="checkbox"><span id="allmixtext">Tilfældigt benspænd pr. sang</span></label>
       <label class="small muted" for="alltheme" id="allthemelabel">Benspænd</label>
       <select id="alltheme">
         <option value="blend">Blandet: hver tredje runde uden</option>
@@ -715,7 +715,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     {key:'round',name:'Gæt på omgang',short:'Holdene skiftes til at svare på samme sang.',
       help:'Alle hører samme sang, men holdene skiftes til at svare. Holdet med turen må gætte, passe eller bede om 1 sek. mere. Ved forkert svar eller pas går turen videre. Næste sang starter hos det næste hold.'},
     {key:'own',name:'Hver sin sang',short:'Hvert hold får sin egen sang. Gætter de forkert, må de andre stjæle.',
-      help:'Hver sang tilhører ét hold. De bestemmer selv, hvor langt klippet skal være, og har ét gæt. Svarer de forkert, må de andre hold stjæle sangen til halve point. Går antallet af sange ikke op i antallet af hold, springes de sidste over, så alle får lige mange.'},
+      help:'Hver sang tilhører ét hold. De bestemmer selv, hvor langt klippet skal være, og har ét gæt. Svarer de forkert, må de andre hold stjæle sangen til halve point. En omgang er én sang til hvert hold, og et nyt hold begynder hver omgang. Går antallet af sange ikke op i antallet af hold, springes de sidste over, så alle får lige mange.'},
     {key:'jeo',name:'Jeopardy',short:'Vælg felter på et bræt med benspænd og længder.',
       help:'Et bræt med benspænd på den ene led og klippets længde på den anden. Holdene skiftes til at vælge et felt og har ét gæt. Korte klip giver flest point. Brættet bruger 25 sange.'}
   ];
@@ -811,7 +811,9 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   }
   function roundsChanged(){saveOpts();$('startmsg').textContent='';drawRounds()}
   var roundGroups=[];     /* hvilke grupper der er foldet ud under hver runde */
+  function mixLabel(){return 'Tilfældigt benspænd pr. '+(game.key==='own'?'omgang':'sang')}
   function drawRounds(){
+    $('allmixtext').textContent=mixLabel();
     var p=plan(),custom=!!opts.custom,sum=0;
     $('nrounds').value=opts.rounds;$('nper').value=opts.per;
     var allmix=opts.theme==='mix';
@@ -827,7 +829,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       var c=el('div','custom'),no='runde '+(i+1);
       c.appendChild(el('h2',null,'Runde '+(i+1)));
       var lab=el('label','check'),chk=el('input');chk.type='checkbox';chk.id='round-mix-'+i;chk.checked=r.theme==='mix';
-      lab.appendChild(chk);lab.appendChild(document.createTextNode('Tilfældigt benspænd pr. sang'));
+      lab.appendChild(chk);lab.appendChild(document.createTextNode(mixLabel()));
       chk.addEventListener('change',function(){setMix(r,chk.checked,'random')});c.appendChild(lab);
       var sel=el('select');sel.hidden=chk.checked;sel.id='round-theme-'+i;sel.setAttribute('aria-label','Benspænd i '+no);
       [['random','Ét tilfældigt for hele runden']].concat(THEME_ORDER.filter(function(k){return k!=='mix'}).map(function(k){return [k,THEMES[k].name]})).forEach(function(x){
@@ -888,6 +890,8 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   var POINTS=[12,10,9,8,7,6,5,4,3,2];
   /* benspændet for den aktuelle sang; i en Blandet-runde har hver sang sit eget */
   function theme(){return step.theme||rounds[step.r].theme}
+  /* Smølf eller snegl skifter mellem halv og dobbelt fart: pr. sang, men pr. omgang i Hver sin sang, så holdene får det samme */
+  function fast(){return (game.key==='own'?Math.floor(idx/teams.length):step.n)%2===1}
   /* Ekstra benspænd fra sabotage eller sats. Kun dem, der kan lægges oven på et andet, og aldrig oven på Tom domkirke. */
   var SABOTAGE=4,DOUBLETIME=3;
   function extraChoices(){
@@ -927,8 +931,18 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       newRounds.push({theme:t,double:!!r.double,from:from});
       addSteps(ri,t,s);
     }
+    /* Hver sin sang: alle hold får samme benspænd i en omgang (én sang til hvert hold), også hen over et rundeskift */
+    var bag,last,lap,lapTheme;
+    function nextTheme(){
+      /* træk uden gentagelser, til alle benspænd har været brugt, og start så forfra, men aldrig med det samme igen */
+      if(!bag||!bag.length){
+        bag=RANDOM_SONG.slice();shuffle(bag);
+        if(bag[bag.length-1]===last)bag.unshift(bag.pop());
+      }
+      return last=bag.pop();
+    }
     function addSteps(ri,t,s){
-      var n=0,bag=[];
+      var n=0;
       if(t==='mash'){
         for(var i=0;i<s.length;i+=2)newSteps.push({r:ri,n:n++,songs:s.slice(i,i+2)});
         return;
@@ -936,9 +950,9 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       s.forEach(function(x){
         var st={r:ri,n:n++,songs:[x]};
         if(t==='mix'){
-          /* træk uden gentagelser, til alle benspænd har været brugt, og start så forfra */
-          if(!bag.length){bag=RANDOM_SONG.slice();shuffle(bag)}
-          st.theme=bag.pop();
+          var now=game.key==='own'?Math.floor(newSteps.length/teams.length):newSteps.length;
+          if(now!==lap){lap=now;lapTheme=nextTheme()}
+          st.theme=lapTheme;
         }
         newSteps.push(st);
       });
@@ -961,7 +975,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       var count=steps.filter(function(s){return s.r===step.r}).length;
       $('roundno').textContent='Runde '+(step.r+1)+' af '+rounds.length;
       $('roundname').textContent=t.name;
-      $('rounddesc').textContent=t.desc;
+      $('rounddesc').textContent=rd.theme==='mix'&&opts.playmode==='own'?'Alle hold får samme benspænd i en omgang, og så skifter det. Det står på skærmen, hvilket der gælder.':t.desc;
       $('roundextra').textContent=(rd.double?'Dobbelt point i denne runde. ':'')+count+(count===1?' opgave.':' opgaver.');
       show('round');
     }else{newSong();show(step.phase==='pre'?'pre':'game')}
@@ -1173,7 +1187,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   function variantText(){
     if(step.plain)return 'uden benspænd';
     var t=theme();
-    if(t==='speed')return (step.n%2?'i dobbelt fart':'i halv fart')+(step.extra?' + '+THEMES[step.extra].name.toLowerCase():'');
+    if(t==='speed')return (fast()?'i dobbelt fart':'i halv fart')+(step.extra?' + '+THEMES[step.extra].name.toLowerCase():'');
     var x=step.extra?THEMES[step.extra].name.toLowerCase():'';
     if(t==='plain')return x;
     return THEMES[t].name.toLowerCase()+(x?' + '+x:'');
@@ -1213,7 +1227,10 @@ details.group>.chips,details.group>.stack{margin-top:8px}
 
   function newSong(){
     stop();L=1;step.halved={};step.awards={};step.undo=null;fixing=false;step.plain=false;step.tracks=null;
-    step.turn=idx%teams.length;step.phase='turn';step.last='';step.msg='';step.hints={};step.found=0;
+    step.turn=idx%teams.length;
+    /* Hver sin sang: et nyt hold begynder hver omgang */
+    if(opts.playmode==='own')step.turn=(idx+Math.floor(idx/teams.length))%teams.length;
+    step.phase='turn';step.last='';step.msg='';step.hints={};step.found=0;
     step.extra=null;step.stake=-1;step.lost=0;step.dtime=false;step.preOwn=false;
     /* sabotage og sats findes kun i runder uden benspænd */
     if(opts.playmode!=='free'&&opts.premode==='on'&&theme()==='plain')step.phase='pre';
@@ -1372,7 +1389,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     /* x er det ekstra benspænd fra sabotage eller sats; en joker fjerner begge */
     var x=plain?null:step.extra,has=function(k){return t===k||x===k};
     var damp=has('phones')?'phones':(has('water')?'water':(has('wall')?'wall':null));
-    var rate=t==='speed'?(step.n%2?2:0.5):1;
+    var rate=t==='speed'?(fast()?2:0.5):1;
     /* Skæv plade: ± 3 halvtoner, 2,5 bølger pr. sekund */
     var wobUp=Math.pow(2,3/12),wobHz=2.5,wobMid=(wobUp+1/wobUp)/2,wobAmp=(wobUp-1/wobUp)/2;
     if(has('wobble'))rate=wobMid;
@@ -1524,7 +1541,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     $('jcellround').textContent=THEMES[col].name+' · '+row.pts+' point';
     $('jcellwho').textContent=tm.name+' svarer';
     $('jlen').textContent=row.len;
-    $('jvariant').textContent=col==='speed'?(step.n%2?'i dobbelt fart':'i halv fart'):(col==='plain'?'':THEMES[col].name.toLowerCase());
+    $('jvariant').textContent=col==='speed'?(fast()?'i dobbelt fart':'i halv fart'):(col==='plain'?'':THEMES[col].name.toLowerCase());
     $('jjudgehelp').textContent=tm.name+' har ét gæt. Kan de også kunstneren, giver det '+JBONUS+' ekstra.';
     $('jright').textContent='Titel +'+row.pts;
     $('jrightb').textContent='Titel og kunstner +'+(row.pts+JBONUS);

@@ -9,7 +9,7 @@ Gæt sangen på færrest sekunder. En musikquiz til telefonen, hvor klippet star
 
 - **Først til svaret:** alle gætter på samme sang, og den hurtigste får pointene.
 - **Gæt på omgang:** holdene skiftes til at svare på samme sang.
-- **Hver sin sang:** hvert hold får sin egen sang, og de andre må stjæle.
+- **Hver sin sang:** hvert hold får sin egen sang, og de andre må stjæle. Alle hold får samme benspænd i en omgang, og et nyt hold begynder hver omgang.
 - **Jeopardy:** et bræt med benspænd og længder.
 
 Alle spil startes fra samme opsætning: hold, playlister og (undtagen i Jeopardy) runder. Sangene trækkes tilfældigt, når spillet starter.
