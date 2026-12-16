@@ -388,12 +388,15 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     mix:{name:'Rodekassen',desc:'Benspændet skifter fra sang til sang. Det står på skærmen, hvilket der gælder for hver sang.'},
     precave:{name:'Tom domkirke',desc:'I hører kun genklangen, der svulmer op. Selve lyden kommer aldrig.'},
     phones:{name:'Datterens walkman',desc:'Emo-teenagedatteren sidder ved siden af med sin walkman. I hører kun det, der siver ud af høretelefonerne.'},
-    wobble:{name:'Skæv plade',desc:'Pladen er skæv, så sangen gynger op og ned i fart og tonehøjde.'}
+    wobble:{name:'Skæv plade',desc:'Pladen er skæv, så sangen gynger op og ned i fart og tonehøjde.'},
+    zap:{name:'Zapperen',desc:'Benspændet skifter, hver gang klippet bliver et sekund længere. Går I tilbage til en kortere længde, får I det gamle igen.'}
   };
-  var THEME_ORDER=['plain','mix','wall','water','speed','chop','rev','mash','preecho','precave','phones','wobble'];
+  var THEME_ORDER=['plain','mix','wall','water','speed','chop','rev','mash','preecho','precave','phones','wobble','zap'];
   /* de benspænd, der kan trækkes tilfældigt: ikke Lige i øret, ikke Rodekassen, og To på én gang kun for hele runder */
   var RANDOM_ROUND=THEME_ORDER.filter(function(k){return k!=='plain'&&k!=='mix'});
   var RANDOM_SONG=RANDOM_ROUND.filter(function(k){return k!=='mash'});
+  /* dem, Zapperen skifter imellem, og som man kan få ved at købe Nyt benspænd */
+  var SINGLE=RANDOM_SONG.filter(function(k){return k!=='zap'});
 
   /* ---------- data ---------- */
   /* En playliste er kun sange: {id,artist,title}. Runder og benspænd hører til spillet og vælges, når det startes. */
@@ -889,17 +892,41 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   var hallIR=null,loadToken=0,playToken=0;
   var POINTS=[12,10,9,8,7,6,5,4,3,2];
   /* benspændet for den aktuelle sang; i en Blandet-runde har hver sang sit eget */
-  function theme(){return step.theme||rounds[step.r].theme}
+  function baseTheme(){return step.theme||rounds[step.r].theme}
+  /* i Zapperen har hver længde sit eget benspænd */
+  function theme(){var t=baseTheme();return t==='zap'?step.zaps[(L-1)%step.zaps.length]:t}
   /* Smølf eller snegl skifter mellem halv og dobbelt fart: pr. sang, men pr. omgang i Hver sin sang, så holdene får det samme */
   function fast(){return (game.key==='own'?Math.floor(idx/teams.length):step.n)%2===1}
   /* Ekstra benspænd fra sabotage eller sats. Kun dem, der kan lægges oven på et andet, og aldrig oven på Tom domkirke. */
-  var SABOTAGE=4,DOUBLETIME=3,JOKER=6;   /* jokeren koster det dobbelte i runder med dobbelt point */
+  var SABOTAGE=4,DOUBLETIME=3,JOKER=6,SWAP=3,PLACE=3;   /* jokeren koster det dobbelte i runder med dobbelt point */
   function extraChoices(){
     var base=theme(),damp={wall:1,water:1,phones:1};
     if(base==='precave')return [];
     return ['rev','wobble','water','wall','phones'].filter(function(k){
       return k!==base&&!(damp[base]&&damp[k])&&!(base==='speed'&&k==='wobble');
     });
+  }
+  /* Nyt benspænd fra butikken: helst et, sangen ikke har haft */
+  function swapTheme(){
+    var now=step.extra||theme(),all=(step.extra?extraChoices():SINGLE).filter(function(k){return k!==now});
+    step.had.push(now);
+    var left=all.filter(function(k){return step.had.indexOf(k)<0});
+    if(!left.length)left=all;
+    var k=left[Math.floor(Math.random()*left.length)];
+    if(step.extra)step.extra=k;else step.theme=k;
+    step.swapped=true;
+  }
+  /* Nyt sted fra butikken: mindst 5 sek. fra de steder, klippet har startet før. Giver null, når der ikke er flere. */
+  function newPlace(tr){
+    var a=[],used=tr.used||[tr.start];
+    for(var x=0;x<=tr.buf.duration-10;x+=0.25)if(used.every(function(u){return Math.abs(u-x)>=5}))a.push(x);
+    return a.length?a[Math.floor(Math.random()*a.length)]:null;
+  }
+  function movePlace(tr){
+    var x=newPlace(tr);if(x==null)return;
+    tr.used=(tr.used||[tr.start]).concat(x);tr.start=x;
+    tr.chop=tr.chop.map(function(){return Math.random()});      /* Hakket oksekød får andre stumper */
+    step.moved=true;
   }
   function pickExtra(){var c=extraChoices();return c[Math.floor(Math.random()*c.length)]}
   function gate(){
@@ -932,7 +959,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       addSteps(ri,t,s);
     }
     /* Hver sin sang: alle hold får samme benspænd i en omgang (én sang til hvert hold), også hen over et rundeskift */
-    var bag,last,lap,lapTheme;
+    var bag,last,lap,lapTheme,zapLap,zaps;
     function nextTheme(){
       /* træk uden gentagelser, til alle benspænd har været brugt, og start så forfra, men aldrig med det samme igen */
       if(!bag||!bag.length){
@@ -963,6 +990,12 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       newSteps.length=keep;
       newRounds.length=newSteps[keep-1].r+1;
     }
+    /* Zapperens rækkefølge følger også omgangen i Hver sin sang */
+    newSteps.forEach(function(st,i){
+      var now=game.key==='own'?Math.floor(i/tn):i;
+      if(now!==zapLap){zapLap=now;zaps=SINGLE.slice();shuffle(zaps)}
+      st.zaps=zaps;
+    });
     rounds=newRounds;steps=newSteps;
     return '';
   }
@@ -1043,7 +1076,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     $('bonushelp').textContent=turns?'':'Tryk på det, holdet gættede. Tryk igen for at fortryde.';
     $('bonushelp').hidden=turns;
     $('jokerhelp').hidden=!turns&&!canJoker;
-    $('jokerhelp').textContent=turns?'Butik: holdet med turen kan købe for sine point. Prisen betales, uanset om svaret er rigtigt, og man kan ikke købe for mere, end man har. En joker fjerner benspændet for holdets eget forsøg, men kan ikke købes, når holdet selv har satset, og dobbelt tid gør hvert sekund dobbelt så langt.'
+    $('jokerhelp').textContent=turns?'Butik: holdet med turen kan købe for sine point. Prisen betales, uanset om svaret er rigtigt, og man kan ikke købe for mere, end man har. En joker fjerner benspændet for holdets eget forsøg, men kan ikke købes, når holdet selv har satset. Nyt benspænd bytter det ud med et tilfældigt andet, nyt sted flytter klippet, og dobbelt tid gør hvert sekund dobbelt så langt.'
       :'Joker: holdet hører klippet uden benspænd, men får kun halve point for titlen. Én joker pr. hold.';
   }
 
@@ -1162,10 +1195,14 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     var words=title?title.split(/\s+/).length:0;
     var goods=[];
     if(theme()!=='plain'||step.extra)goods.push({key:'joker',label:'Joker',price:JOKER*(rounds[step.r].double?2:1),off:step.plain||staked});
+    if(theme()!=='plain'||step.extra)goods.push({key:'swap',label:'Nyt benspænd',price:SWAP,off:step.plain});
+    goods.push({key:'place',label:'Nyt sted',price:PLACE,off:!tr||newPlace(tr)==null});
     goods.push({key:'dtime',label:'Dobbelt tid',price:DOUBLETIME,off:step.dtime});
     goods.push({key:'year',label:'Årstal',price:2,off:!tr||!tr.year,text:'Sangen udkom i '+(tr&&tr.year)+'.'});
     goods.push({key:'letter',label:'Første bogstav',price:2,off:!first,text:'Kunstnerens navn begynder med '+first+'.'});
     goods.push({key:'words',label:'Antal ord',price:2,off:!words,text:'Titlen har '+words+(words===1?' ord.':' ord.')});
+    if(step.swapped&&!step.plain)box.appendChild(el('p','hint','Nyt benspænd: '+variantText()+'.'));
+    if(step.moved)box.appendChild(el('p','hint','Klippet starter nu et andet sted i sangen.'));
     Object.keys(step.hints).forEach(function(k){box.appendChild(el('p','hint',step.hints[k]))});
     box.appendChild(el('p','small muted','Butik for '+tm.name+' ('+tm.score+' point)'));
     var shop=el('div','row');
@@ -1176,7 +1213,8 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       b.addEventListener('click',function(){
         stop();if(step.tracks)$('status').textContent='';
         tm.score-=g.price;step.undo=null;
-        if(g.key==='joker')step.plain=true;else if(g.key==='dtime')step.dtime=true;else step.hints[g.key]=g.text;
+        if(g.key==='joker')step.plain=true;else if(g.key==='dtime')step.dtime=true;
+        else if(g.key==='swap')swapTheme();else if(g.key==='place')movePlace(tr);else step.hints[g.key]=g.text;
         redraw();
       });
       shop.appendChild(b);
@@ -1186,11 +1224,11 @@ details.group>.chips,details.group>.stack{margin-top:8px}
 
   function variantText(){
     if(step.plain)return 'uden benspænd';
-    var t=theme();
-    if(t==='speed')return (fast()?'i dobbelt fart':'i halv fart')+(step.extra?' + '+THEMES[step.extra].name.toLowerCase():'');
+    var t=theme(),zap=baseTheme()==='zap'?'zapperen: ':'';
+    if(t==='speed')return zap+(fast()?'i dobbelt fart':'i halv fart')+(step.extra?' + '+THEMES[step.extra].name.toLowerCase():'');
     var x=step.extra?THEMES[step.extra].name.toLowerCase():'';
     if(t==='plain')return x;
-    return THEMES[t].name.toLowerCase()+(x?' + '+x:'');
+    return zap+THEMES[t].name.toLowerCase()+(x?' + '+x:'');
   }
   function drawLen(){
     $('len').textContent=L;
@@ -1231,7 +1269,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     /* Hver sin sang: et nyt hold begynder hver omgang */
     if(opts.playmode==='own')step.turn=(idx+Math.floor(idx/teams.length))%teams.length;
     step.phase='turn';step.last='';step.msg='';step.hints={};step.found=0;
-    step.extra=null;step.stake=-1;step.lost=0;step.dtime=false;step.preOwn=false;
+    step.extra=null;step.stake=-1;step.lost=0;step.dtime=false;step.preOwn=false;step.had=[];step.swapped=false;step.moved=false;
     /* sabotage og sats findes kun i runder uden benspænd */
     if(opts.playmode!=='free'&&opts.premode==='on'&&theme()==='plain')step.phase='pre';
     $('answer').hidden=true;$('reveal').hidden=false;
