@@ -874,9 +874,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     refreshPools();
     var err=game.key==='jeo'?buildBoard():buildQuiz();
     if(err){msg.textContent=err;return}
-    try{
-      wakeAudio();
-    }catch(e){msg.textContent='Browseren kan ikke afspille lyd her. Prøv at åbne siden i Safari.';return}
+    if(!OC){msg.textContent='Browseren kan ikke afspille lyd her. Prøv at åbne siden i Safari.';return}
     teams.forEach(function(t){t.score=0;t.joker=false});saveTeams();
     fixing=false;step=null;
     if(game.key==='jeo'){drawBoard();show('jboard')}
@@ -886,7 +884,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   /* ---------- quiz: forløb ---------- */
   /* rounds: [{theme,double}]; steps: [{r:rundeindeks, n:nummer i runden, songs:[1 eller 2 sange]}] */
   var rounds=[],steps=[],idx=0,L=1,step=null;
-  var ctx=null,src=null,bus=null,hallIR=null,loadToken=0,playToken=0;
+  var hallIR=null,loadToken=0,playToken=0;
   var POINTS=[12,10,9,8,7,6,5,4,3,2];
   /* benspændet for den aktuelle sang; i en Blandet-runde har hver sang sit eget */
   function theme(){return step.theme||rounds[step.r].theme}
@@ -1203,7 +1201,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
         year=String(d.results[0].releaseDate||'').slice(0,4);
         return fetch(u);
       }).then(function(r){return r.arrayBuffer()}).then(function(ab){
-        return new Promise(function(res,rej){ctx.decodeAudioData(ab,res,rej)});
+        return new Promise(function(res,rej){new OC(2,1,SR).decodeAudioData(ab,res,rej)});
       }).then(function(b){
         var ch=[];for(var i=0;i<300;i++)ch.push(Math.random());
         /* plads til det længste klip: 10 sek. i dobbelt fart */
@@ -1214,7 +1212,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   }
 
   function newSong(){
-    wakeAudio();stop();L=1;step.halved={};step.awards={};step.undo=null;fixing=false;step.plain=false;step.tracks=null;
+    stop();L=1;step.halved={};step.awards={};step.undo=null;fixing=false;step.plain=false;step.tracks=null;
     step.turn=idx%teams.length;step.phase='turn';step.last='';step.msg='';step.hints={};step.found=0;
     step.extra=null;step.stake=-1;step.lost=0;step.dtime=false;step.preOwn=false;
     /* sabotage og sats findes kun i runder uden benspænd */
@@ -1251,35 +1249,44 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   }
 
   /* ---------- lyd ---------- */
-  /* Når telefonen låses, sætter iPhone lyden i tilstanden 'interrupted', og bagefter kan den være tavs, selv om den siger,
-     at den kører. Derfor laves lyden helt forfra ved det første tryk, efter at siden har været skjult. Skal kaldes fra et tryk. */
-  var audioStale=false;
-  function wakeAudio(){
-    if(ctx&&!audioStale&&ctx.state==='running')return;
-    if(ctx&&!audioStale&&ctx.state==='suspended'){ctx.resume();return}
-    var AC=window.AudioContext||window.webkitAudioContext,old=ctx;
-    stop();
-    /* samme samplerate som før, for de hentede sange er afkodet til den */
-    try{ctx=old?new AC({sampleRate:old.sampleRate}):new AC()}catch(e){ctx=new AC()}
-    hallIR=null;audioStale=false;
-    if(ctx.state!=='running')ctx.resume();
-    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-    if(old)try{old.close()}catch(e){}
+  /* Klippet regnes færdigt med alle effekter i et OfflineAudioContext, gemmes som wav og afspilles i et almindeligt
+     lydelement. En levende AudioContext bruges ikke: på iPhone er den død, når telefonen har været låst, og kan ikke vækkes. */
+  var OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,SR=44100;
+  var player=null,clipUrl='',silentUrl='';
+  function wav(chs){
+    var n=chs[0].length,ab=new ArrayBuffer(44+n*4),v=new DataView(ab),pcm=new Int16Array(ab,44),i,c;
+    function txt(o,t){for(var k=0;k<t.length;k++)v.setUint8(o+k,t.charCodeAt(k))}
+    txt(0,'RIFF');v.setUint32(4,36+n*4,true);txt(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);
+    v.setUint32(24,SR,true);v.setUint32(28,SR*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);txt(36,'data');v.setUint32(40,n*4,true);
+    for(i=0;i<n;i++)for(c=0;c<2;c++){var x=chs[c][i];pcm[i*2+c]=x>1?32767:x<-1?-32767:x*32767}
+    return URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));
+  }
+  function newPlayer(){
+    player=document.createElement('audio');player.setAttribute('playsinline','');player.preload='auto';
+    player.addEventListener('ended',function(){if(clipUrl&&player.src===clipUrl)$('status').textContent=''});
+  }
+  /* Kaldes direkte fra trykket: iPhone tillader kun lyd, der er sat i gang af et tryk, og klippet er først klar lidt efter */
+  function unlockPlayer(){
+    if(!player)newPlayer();
+    if(!silentUrl){var z=new Float32Array(SR/5);silentUrl=wav([z,z])}
+    player.src=silentUrl;
+    var p=player.play();if(p)p.catch(function(){});
+  }
+  function playWav(chs,my){
+    if(my!==playToken)return;
+    function failed(why){
+      if(my!==playToken)return;
+      stop();player=null;     /* næste tryk begynder med en ny afspiller */
+      $('status').textContent='Lyden gik ikke i gang ('+why+'). Prøv igen, eller genindlæs siden.';
+    }
+    clipUrl=wav(chs);player.src=clipUrl;
+    var p=player.play();if(p)p.catch(function(e){failed(e&&e.name||'fejl')});
+    setTimeout(function(){if(my===playToken&&!document.hidden&&player&&player.currentTime===0&&!player.ended)failed('intet svar')},3000);
   }
   document.addEventListener('visibilitychange',function(){
-    if(!ctx)return;
-    if(document.hidden){audioStale=true;return}
-    /* var klippet i gang, da telefonen blev låst, er det afbrudt */
-    if(ctx.state!=='running'&&src){stop();$('status').textContent=''}
+    /* var klippet i gang, da telefonen blev låst, kan det være afbrudt */
+    if(!document.hidden&&clipUrl&&player&&player.paused)$('status').textContent='';
   });
-  /* Sikkerhedsnet: står lydens ur stille kort efter et tryk, er lyden død, og næste tryk laver den forfra */
-  function checkAudio(){
-    var c=ctx,t=c.currentTime,my=playToken;
-    setTimeout(function(){
-      if(c!==ctx||my!==playToken||document.hidden||c.currentTime>t)return;
-      audioStale=true;stop();$('status').textContent='Lyden faldt ud. Tryk på Spil klippet igen.';
-    },2000);
-  }
   function chan(buf,c){return buf.getChannelData(Math.min(c,buf.numberOfChannels-1))}
   function segment(tr,n,chopped){
     var buf=tr.buf,sr=buf.sampleRate,out=[new Float32Array(n),new Float32Array(n)],c,i;
@@ -1308,9 +1315,9 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     var rms=Math.sqrt(sum/(2*n||1));
     return rms<0.0005?0:Math.min(6,0.12/rms);
   }
-  function hall(){
+  function hall(c0){
     if(hallIR)return hallIR;
-    var sr=ctx.sampleRate,n=Math.floor(sr*2.8);hallIR=ctx.createBuffer(2,n,sr);
+    var sr=SR,n=Math.floor(sr*2.8);hallIR=c0.createBuffer(2,n,sr);
     for(var c=0;c<2;c++){
       var d=hallIR.getChannelData(c);
       for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
@@ -1325,12 +1332,12 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       from.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(to);
     }else{
       var cv=c.createConvolver(),w=c.createGain();
-      cv.buffer=hall();w.gain.value=0.35;
+      cv.buffer=hall(c);w.gain.value=0.35;
       from.connect(cv);cv.connect(w);w.connect(to);
     }
   }
   /* Lyden der siver ud af et par walkman-høretelefoner: tynd diskant, let forvrænget, båndsus og ujævnt bånd */
-  function phonesChain(raw,bus){
+  function phonesChain(ctx,raw,bus){
     var h1=ctx.createBiquadFilter(),h2=ctx.createBiquadFilter(),pk=ctx.createBiquadFilter();
     var drive=ctx.createGain(),ws=ctx.createWaveShaper(),outg=ctx.createGain(),i;
     h1.type=h2.type='highpass';h1.frequency.value=h2.frequency.value=2200;
@@ -1348,21 +1355,20 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     var hiss=ctx.createBufferSource(),hf=ctx.createBiquadFilter(),hg=ctx.createGain();
     hiss.buffer=nb;hiss.loop=true;hf.type='highpass';hf.frequency.value=3000;hg.gain.value=0.007;
     hiss.connect(hf);hf.connect(hg);hg.connect(bus);hiss.start();
-    raw.addEventListener('ended',function(){try{lfo.stop();hiss.stop()}catch(e){}});
     return outg;
   }
   function stop(){
     playToken++;
-    if(src){try{src.onended=null;src.stop()}catch(e){}src=null}
-    if(bus){try{bus.disconnect()}catch(e){}bus=null}
+    if(player)player.pause();
+    if(clipUrl){URL.revokeObjectURL(clipUrl);clipUrl=''}
   }
 
   /* Spiller len sekunders lyttetid af den aktuelle opgave. plain = uden benspænd. */
   function playClip(len,plain,toEnd){
     if(!step.tracks)return;
     if(!step.marked){step.marked=true;markPlayed(step.songs)}
-    stop();wakeAudio();checkAudio();
-    var t=plain?'plain':theme(),sr=ctx.sampleRate;
+    stop();unlockPlayer();
+    var t=plain?'plain':theme(),sr=SR;
     /* x er det ekstra benspænd fra sabotage eller sats; en joker fjerner begge */
     var x=plain?null:step.extra,has=function(k){return t===k||x===k};
     var damp=has('phones')?'phones':(has('water')?'water':(has('wall')?'wall':null));
@@ -1392,7 +1398,6 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     $('status').textContent='Spiller …';
     if(!pre){output(seg);return}
     /* Omvendt rum: vend klippet, læg rummet på, og vend resultatet tilbage */
-    var OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
     var off=new OC(2,n+Math.floor(2.8*sr),sr),ob=off.createBuffer(2,n,sr);
     for(c=0;c<2;c++){Array.prototype.reverse.call(seg[c]);ob.getChannelData(c).set(seg[c])}
     var os=off.createBufferSource();os.buffer=ob;
@@ -1410,17 +1415,18 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     off.startRendering();
 
     function output(data){
+      /* lidt luft til sidst, så den gyngende fart i Skæv plade ikke klipper slutningen af */
+      var ctx=new OC(2,Math.ceil(data[0].length/rate+0.03*sr),sr),bus=ctx.destination;
       var ab=ctx.createBuffer(2,data[0].length,sr);
       for(var q=0;q<2;q++){
         if(has('rev'))Array.prototype.reverse.call(data[q]);
         ab.getChannelData(q).set(data[q]);
       }
       var raw=ctx.createBufferSource();raw.buffer=ab;raw.playbackRate.value=rate;
-      bus=ctx.createGain();bus.connect(ctx.destination);
       if(has('wobble')){
         var wn=64,ph=Math.random()*6.2832,cycles=Math.ceil(data[0].length/sr*wobHz)+1,curve=new Float32Array((wn-1)*cycles+1),wi;
         for(wi=0;wi<curve.length;wi++)curve[wi]=wobMid+wobAmp*Math.sin(ph+wi/(wn-1)*6.2832);
-        raw.playbackRate.setValueCurveAtTime(curve,ctx.currentTime,cycles/wobHz);
+        raw.playbackRate.setValueCurveAtTime(curve,0,cycles/wobHz);
       }
       var node=raw;
       if(damp==='wall'||damp==='water'){
@@ -1432,13 +1438,13 @@ details.group>.chips,details.group>.stack{margin-top:8px}
           var lfo=ctx.createOscillator(),depth=ctx.createGain();
           lfo.frequency.value=0.8;depth.gain.value=170;
           lfo.connect(depth);depth.connect(f1.frequency);lfo.start();
-          raw.addEventListener('ended',function(){try{lfo.stop()}catch(e){}});
         }
       }
-      if(damp==='phones')node=phonesChain(raw,bus);
+      if(damp==='phones')node=phonesChain(ctx,raw,bus);
       node.connect(bus);
-      src=raw;raw.start(0);
-      raw.onended=function(){if(src===raw){src=null;$('status').textContent=''}};
+      raw.start(0);
+      ctx.oncomplete=function(e){playWav([e.renderedBuffer.getChannelData(0),e.renderedBuffer.getChannelData(1)],my)};
+      ctx.startRendering();
     }
   }
 
@@ -1526,7 +1532,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     $('jplay').disabled=true;
     $('jshow').hidden=false;$('jpeek').hidden=true;
     show('jcell');
-    wakeAudio();loadCell(3);
+    loadCell(3);
   }
   function loadCell(tries){
     var my=++loadToken,st=step,cell=jcell.cell;
