@@ -122,8 +122,14 @@ details.group>.chips,details.group>.stack{margin-top:8px}
 .sbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 .sbar i{display:block;height:100%;width:100%;background:var(--brass)}
 .stopbtn{font-size:32px;min-height:104px}
-.quad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.quad button{min-height:52px;padding:6px 0;min-width:0}
+.rgrid{display:grid;gap:10px 6px;align-items:center}
+.rgrid .th{font-size:13px;line-height:1.15;font-weight:700;color:var(--muted);text-align:center;overflow-wrap:anywhere;align-self:end}
+.rgrid .tg{min-height:52px;min-width:0;padding:0;font-size:22px}
+.rsong .song,.rgrid .song{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.3}
+.rsong .song button,.rgrid .song button{min-height:36px;padding:4px 12px;font-size:14px;font-weight:600}
+.rgrid .sum{font-family:var(--display);font-weight:800;font-size:18px;color:var(--brass);text-align:center}
+.rgrid .sumlabel{font-size:14px;color:var(--muted)}
+.rsong{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 #mjudge button{min-height:96px;font-size:24px}
 .resbtn{text-align:left;font-weight:600;min-height:48px;padding:10px 14px;overflow-wrap:anywhere}
 .resbtn small{font-weight:400;opacity:.8}
@@ -528,11 +534,11 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   <button id="rreveal" type="button">Vis svarene</button>
   <div class="panel" id="ranswers" hidden>
     <h2>Svarene</h2>
-    <div id="rlist" class="stack"></div>
+    <p class="small muted">Tryk ud for sangen under hvert hold, der havde den rigtigt. 1 point pr. sang og 2 ekstra for alle fire. Tryk igen for at fortryde.</p>
+    <div id="rlist"></div>
   </div>
   <div class="panel">
-    <h2 id="rteamshead">Point</h2>
-    <p class="small muted" id="rteamshelp" hidden>Tryk på de sange, holdet havde rigtigt. 1 point pr. sang og 2 ekstra for alle fire. Tryk igen for at fortryde.</p>
+    <h2>Point</h2>
     <div id="rteams" class="stack"></div>
   </div>
   <button id="rnext" type="button" class="primary big" hidden></button>
@@ -2592,32 +2598,50 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     pl.textContent=s==='failed'?'Prøv igen':s==='loading'?'Henter …':playing?'Spiller …':rw.played?'Spil striben igen':'Spil striben';
     var rv=$('rreveal');rv.hidden=rw.shown;rv.className=rw.played&&!playing?'primary big':'';
     $('ranswers').hidden=!rw.shown;
+    /* svarene med holdenes knapper til venstre: én kolonne pr. hold. Med mange hold står knapperne under sangen i stedet. */
     var list=$('rlist');list.textContent='';
-    if(rw.shown)set.forEach(function(song,k){
-      var line=el('div','line');
-      var txt=el('p',null,(k+1)+'. '+song.artist+' - '+song.title);txt.style.flex='1';txt.style.minWidth='0';txt.style.overflowWrap='anywhere';
+    function play(k){
       var b=el('button',null,'Spil');b.type='button';b.disabled=!rw.tracks;
-      b.setAttribute('aria-label','Spil '+song.title);
+      b.setAttribute('aria-label','Spil '+set[k].title);
       b.addEventListener('click',function(){rPlaySong(k)});
-      line.appendChild(txt);line.appendChild(b);list.appendChild(line);
-    });
-    $('rteamshead').textContent=rw.shown?'Hvem havde hvad?':'Point';
-    $('rteamshelp').hidden=!rw.shown;
+      return b;
+    }
+    function tog(ti,k,label){
+      var on=!!rw.got[ti+'-'+k],b=el('button','pt'+(on?' on':'')+(label?'':' tg'),label?(on?'✓ ':'')+label:(on?'✓':''));b.type='button';
+      b.setAttribute('aria-pressed',String(on));
+      b.setAttribute('aria-label',teams[ti].name+' havde sang '+(k+1)+' rigtigt');
+      b.addEventListener('click',function(){rToggle(ti,k)});
+      return b;
+    }
+    function song(k){
+      var c=el('div','song');
+      c.appendChild(el('span',null,(k+1)+'. '+set[k].artist+' - '+set[k].title));
+      c.appendChild(play(k));
+      return c;
+    }
+    if(rw.shown&&teams.length<=4){
+      var g=el('div','rgrid');g.style.gridTemplateColumns='repeat('+teams.length+',52px) minmax(0,1fr)';
+      teams.forEach(function(tm){g.appendChild(el('span','th',tm.name))});
+      g.appendChild(el('span'));
+      set.forEach(function(x,k){
+        teams.forEach(function(tm,ti){g.appendChild(tog(ti,k))});
+        g.appendChild(song(k));
+      });
+      teams.forEach(function(tm,ti){g.appendChild(el('span','sum','+'+rw.pts[ti]))});
+      g.appendChild(el('span','sumlabel','i denne stribe'));
+      list.appendChild(g);
+    }else if(rw.shown){
+      var st=el('div','stack');st.style.gap='12px';
+      set.forEach(function(x,k){
+        var b=el('div','rsong'),row=el('div','chips');
+        teams.forEach(function(tm,ti){row.appendChild(tog(ti,k,tm.name))});
+        b.appendChild(song(k));b.appendChild(row);st.appendChild(b);
+      });
+      list.appendChild(st);
+    }
     var box=$('rteams');box.textContent='';
     function redraw(){saveTeams();drawRow()}
-    teams.forEach(function(tm,ti){
-      if(!rw.shown){box.appendChild(teamRow(tm,'',redraw));return}
-      var tb=el('div','teambox'),q=el('div','quad');
-      tb.appendChild(teamRow(tm,'',redraw));
-      for(var k=0;k<ROW_N;k++)(function(k){
-        var on=!!rw.got[ti+'-'+k],b=el('button','pt'+(on?' on':''),(on?'✓ ':'')+(k+1));b.type='button';
-        b.setAttribute('aria-pressed',String(on));
-        b.setAttribute('aria-label',tm.name+' havde sang '+(k+1)+' rigtigt');
-        b.addEventListener('click',function(){rToggle(ti,k)});
-        q.appendChild(b);
-      })(k);
-      tb.appendChild(q);box.appendChild(tb);
-    });
+    teams.forEach(function(tm){box.appendChild(teamRow(tm,'',redraw))});
     box.appendChild(fixButton(redraw));
     var nx=$('rnext');nx.hidden=!rw.shown;nx.textContent=last?'Afslut spillet':'Næste stribe';
   }
