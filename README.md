@@ -7,14 +7,16 @@ Gæt sangen på færrest sekunder. En musikquiz til telefonen, hvor klippet star
 
 ## De otte spil
 
-- **Først til svaret:** alle gætter på samme sang, og den hurtigste får pointene.
-- **Gæt på omgang:** holdene skiftes til at svare på samme sang.
-- **Hver sin sang:** hvert hold får sin egen sang, og de andre må stjæle. Alle hold får samme benspænd i en omgang, og et nyt hold begynder hver omgang.
+- **Små skridt – Frit slag:** alle gætter på samme sang, og den hurtigste får pointene.
+- **Små skridt – På skift:** holdene skiftes til at svare på samme sang.
+- **Små skridt – Stjæl den:** hvert hold får sin egen sang, og de andre må stjæle. Alle hold får samme benspænd i en omgang, og et nyt hold begynder hver omgang.
 - **Budrunden:** holdene byder ned, hvor få sekunder de skal bruge. Det laveste bud får sangen og har ét gæt. Forkert svar koster det halve, og så må de andre gætte på et længere klip.
 - **Stop sangen:** sangen spiller, og pointene falder. Det første hold, der råber stop, må gætte. Holdene vælger på skift benspænd, og sværere benspænd ganger pointene op.
 - **4 på stribe:** nogle sange lige efter hinanden (fire, hvis man ikke vælger andet) med et par sekunder af hver. Holdene skiftes til at få en stribe, eller alle hører samme stribe og skriver svarene ned. 1 point pr. rigtig sang og 2 ekstra for dem alle. Antal sange og sekunder vælges i opsætningen, og hver runde kan blive et sekund kortere.
 - **Mod uret:** ét hold ad gangen har et minut (eller den tid, der er valgt) til at gætte så mange sange som muligt. Rigtigt eller pas starter den næste sang med det samme.
 - **Jeopardy:** et bræt med benspænd og længder.
+
+I de tre Små skridt-spil starter klippet på 1 sekund og bliver et sekund længere ad gangen.
 
 Alle spil startes fra samme opsætning: hold, playlister og (i de fire første spil) runder. Sangene trækkes tilfældigt, når spillet starter.
 

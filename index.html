@@ -271,6 +271,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
 <section id="v-setup" hidden>
   <button type="button" class="back" data-go="home">‹ Forside</button>
   <div>
+    <p class="small brass" id="setupfamily" hidden></p>
     <h1 id="setupname"></h1>
     <p class="muted" id="setuphelp"></p>
   </div>
@@ -940,11 +941,11 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
 
   /* ---------- opsætning, fælles for alle spil ---------- */
   var GAMES=[
-    {key:'free',name:'Først til svaret',short:'Alle gætter på samme sang. Den hurtigste får pointene.',
-      help:'Alle hold gætter på samme sang. Det hold, der først råber det rigtige svar, får pointene.'},
-    {key:'round',name:'Gæt på omgang',short:'Holdene skiftes til at svare på samme sang.',
+    {key:'free',name:'Små skridt – Frit slag',short:'Klippet starter på 1 sek. og bliver længere. Alle må råbe, og det hurtigste hold får pointene.',
+      help:'Alle hold gætter på samme sang. Klippet starter på 1 sek. og kan gøres et sekund længere ad gangen, og jo kortere det er, jo flere point. Det hold, der først råber det rigtige svar, får pointene.'},
+    {key:'round',name:'Små skridt – På skift',short:'Holdene skiftes til at svare på samme sang. Holdet med turen gætter, passer eller beder om 1 sek. mere.',
       help:'Alle hører samme sang, men holdene skiftes til at svare. Holdet med turen må gætte, passe eller bede om 1 sek. mere. Ved forkert svar eller pas går turen videre. Næste sang starter hos det næste hold.'},
-    {key:'own',name:'Hver sin sang',short:'Hvert hold får sin egen sang. Gætter de forkert, må de andre stjæle.',
+    {key:'own',name:'Små skridt – Stjæl den',short:'Hvert hold får sin egen sang og vælger selv, hvor langt klippet skal være. Gætter de forkert, må de andre stjæle den.',
       help:'Hver sang tilhører ét hold. De bestemmer selv, hvor langt klippet skal være, og har ét gæt. Svarer de forkert, må de andre hold stjæle sangen til halve point. En omgang er én sang til hvert hold, og et nyt hold begynder hver omgang. Går antallet af sange ikke op i antallet af hold, springes de sidste over, så alle får lige mange.'},
     {key:'bid',name:'Budrunden',short:'Holdene byder på, hvor få sekunder de skal bruge.',
       help:'Før hver sang byder holdene på skift: hvor få sekunder skal I bruge for at gætte den? Hvert bud skal være lavere end det forrige, og et hold, der passer, er ude af budgivningen. Det laveste bud får klippet i den længde og har ét gæt. Rigtigt svar giver point efter længden, forkert koster det halve, og så må de andre gætte på et længere klip. Et nyt hold byder først ved hver sang. Kræver mindst to hold.'},
@@ -1015,7 +1016,8 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   function drawSetup(){
     refreshPools();
     var jeo=game.key==='jeo';
-    $('setupname').textContent=game.name;$('setuphelp').textContent=game.help;
+    /* Små skridt – På skift: stammen som overlinje og endelsen som overskrift */
+    var nm=game.name.split(' – ');$('setupfamily').hidden=nm.length<2;$('setupfamily').textContent=nm.length>1?nm[0]:'';$('setupname').textContent=nm[nm.length-1];$('setuphelp').textContent=game.help;
     drawTeamEdit();
     var box=$('setuppools');box.textContent='';
     drawChooser(box,openGroups,chosen,function(){store('sekundquiz.pools',chosen);$('startmsg').textContent='';drawSummary()});
@@ -1024,7 +1026,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     $('roundpanel').hidden=jeo||stopG||game.key==='row'||game.key==='min';
     $('stoppanel').hidden=!stopG;$('startwrap').hidden=stopG||game.key==='min';
     $('rowpanel').hidden=game.key!=='row';$('minpanel').hidden=game.key!=='min';
-    /* sabotage og sats findes kun i Gæt på omgang og Hver sin sang */
+    /* sabotage og sats findes kun i På skift og Stjæl den */
     $('prewrap').hidden=game.key!=='round'&&game.key!=='own';
     drawSegs();drawRounds();
   }
@@ -1139,7 +1141,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   function baseTheme(){return step.theme||rounds[step.r].theme}
   /* i Zapperen har hver længde sit eget benspænd */
   function theme(){var t=baseTheme();return t==='zap'?step.zaps[(L-1)%step.zaps.length]:t}
-  /* Smølf eller snegl skifter mellem halv og dobbelt fart: pr. sang, men pr. omgang i Hver sin sang, så holdene får det samme */
+  /* Smølf eller snegl skifter mellem halv og dobbelt fart: pr. sang, men pr. omgang i Stjæl den, så holdene får det samme */
   function fast(){return (game.key==='own'?Math.floor(idx/teams.length):step.n)%2===1}
   /* Ekstra benspænd fra sabotage eller sats. Kun dem, der kan lægges oven på et andet, og aldrig oven på Tom domkirke. */
   var SABOTAGE=4,DOUBLETIME=3,JOKER=6,SWAP=3,PLACE=3;   /* jokeren koster det dobbelte i runder med dobbelt point */
@@ -1203,7 +1205,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
       newRounds.push({theme:t,double:!!r.double,from:from});
       addSteps(ri,t,s);
     }
-    /* Hver sin sang: alle hold får samme benspænd i en omgang (én sang til hvert hold), også hen over et rundeskift */
+    /* Stjæl den: alle hold får samme benspænd i en omgang (én sang til hvert hold), også hen over et rundeskift */
     var bag,last,lap,lapTheme,zapLap,zaps;
     function nextTheme(){
       /* træk uden gentagelser, til alle benspænd har været brugt, og start så forfra, men aldrig med det samme igen */
@@ -1229,13 +1231,13 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
         newSteps.push(st);
       });
     }
-    /* Hver sin sang: spring de sidste sange over, så alle hold får lige mange */
+    /* Stjæl den: spring de sidste sange over, så alle hold får lige mange */
     var tn=teams.length,keep=newSteps.length-newSteps.length%tn;
     if(game.key==='own'&&tn>1&&keep>0&&keep<newSteps.length){
       newSteps.length=keep;
       newRounds.length=newSteps[keep-1].r+1;
     }
-    /* Zapperens rækkefølge følger også omgangen i Hver sin sang */
+    /* Zapperens rækkefølge følger også omgangen i Stjæl den */
     newSteps.forEach(function(st,i){
       var now=game.key==='own'?Math.floor(i/tn):i;
       if(now!==zapLap){zapLap=now;zaps=SINGLE.slice();shuffle(zaps)}
@@ -1292,7 +1294,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
         target.appendChild(teamRow(tm,(step.phase==='turn'||step.phase==='pre')&&step.turn===i?' turn':'',redraw));
         return;
       }
-      /* Først til svaret: hvert hold har en knap til titlen og en til kunstneren. Trykket huskes, så det kan fortrydes. */
+      /* Frit slag: hvert hold har en knap til titlen og en til kunstneren. Trykket huskes, så det kan fortrydes. */
       var box=el('div','teambox'),head=teamRow(tm,'',redraw),row=el('div','row');
       if(canJoker){
         var j=el('button',step.halved[i]?'on':null,'Joker');j.type='button';j.disabled=!!tm.joker;
@@ -1431,7 +1433,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     else show('game');
   }
 
-  /* Turboksen: hvem har turen, og knapperne til at dømme svaret (Gæt på omgang og Hver sin sang) */
+  /* Turboksen: hvem har turen, og knapperne til at dømme svaret (På skift og Stjæl den) */
   function drawTurn(on){
     var box=$('turnbox');box.hidden=!on;box.textContent='';
     if(!on)return;
@@ -1615,7 +1617,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   function newSong(){
     stop();L=1;step.halved={};step.awards={};step.undo=null;fixing=false;step.plain=false;step.tracks=null;
     step.turn=idx%teams.length;
-    /* Hver sin sang: et nyt hold begynder hver omgang */
+    /* Stjæl den: et nyt hold begynder hver omgang */
     if(opts.playmode==='own')step.turn=(idx+Math.floor(idx/teams.length))%teams.length;
     step.phase='turn';step.last='';step.msg='';step.hints={};step.found=0;
     step.extra=null;step.stake=-1;step.lost=0;step.dtime=false;step.preOwn=false;step.had=[];step.swapped=false;step.moved=false;
