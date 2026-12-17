@@ -407,7 +407,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   <div class="panel">
     <p class="answer" id="sanswer" hidden></p>
     <button id="sreveal" type="button">Vis svaret</button>
-    <button id="srest" type="button" hidden>Spil resten af sangen</button>
+    <button id="srest" type="button" hidden>Spil hele sangen uden benspænd</button>
   </div>
   <div class="panel">
     <h2>Point</h2>
@@ -1871,7 +1871,8 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     $('smsg').textContent=sg.msg||'';$('smsg').hidden=!sg.msg;
     $('sanswer').textContent=sg.song.artist+' - '+sg.song.title;
     $('sanswer').hidden=!sg.shown;$('sreveal').hidden=sg.shown;
-    $('srest').hidden=s!=='done'||!player||!sg.url||player.ended;
+    $('srest').hidden=s!=='done'||!sg.tracks;
+    $('srest').textContent=c.k==='plain'?'Spil hele sangen':'Spil hele sangen uden benspænd';
     $('sgive').hidden=!(s==='playing'||s==='paused'||s==='stopped');
     $('sundo').hidden=!sg.log.length;
     stopTeams($('steams'),-1);
@@ -1958,7 +1959,16 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     sg.state='done';sg.shown=true;sg.msg='Ingen fik point for sangen.';drawStop();
   });
   $('sreveal').addEventListener('click',function(){sg.shown=true;drawStop()});
-  $('srest').addEventListener('click',function(){if(player&&!player.ended){player.play();this.hidden=true}});
+  /* når sangen er afgjort: hele smagsprøven fra start og uden benspænd, som i de andre spil */
+  $('srest').addEventListener('click',function(){
+    if(!sg.tracks)return;
+    clearInterval(sTimer);stop();unlockPlayer();
+    var my=playToken;
+    $('status').textContent='Spiller …';
+    renderClip({tracks:sg.tracks,t:'plain',x:null,fast:false,dtime:false,len:0,toEnd:true,maxOut:STOP_MAX},function(chs){playWav(chs,my)});
+  });
+  /* afspilningens status (og en eventuel fejl) vises også på skærmen i Stop sangen */
+  new MutationObserver(function(){if(!$('v-stop').hidden)$('sstatus').textContent=$('status').textContent}).observe($('status'),{childList:true,characterData:true,subtree:true});
   $('sundo').addEventListener('click',sUndo);
   $('spickquit').addEventListener('click',finish);
   $('squit').addEventListener('click',finish);
