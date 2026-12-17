@@ -122,6 +122,10 @@ details.group>.chips,details.group>.stack{margin-top:8px}
 .sbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 .sbar i{display:block;height:100%;width:100%;background:var(--brass)}
 .stopbtn{font-size:32px;min-height:104px}
+.bidgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.bidgrid button{min-height:60px;min-width:0;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.bidgrid b{font-family:var(--display);font-weight:800;font-size:24px;line-height:1.1}
+.bidgrid small{font-size:13px;font-weight:600;color:var(--brass)}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 label.filebtn{position:relative;display:flex;align-items:center;justify-content:center;font-weight:700;border:1.5px solid var(--line);border-radius:12px;min-height:52px;padding:14px 16px;cursor:pointer}
 label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
@@ -342,6 +346,25 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   <button id="prequit" type="button" class="back">Stop spillet</button>
 </section>
 
+<!-- BUDRUNDEN: HOLDENE BYDER PÅ, HVOR FÅ SEKUNDER DE SKAL BRUGE -->
+<section id="v-bid" hidden>
+  <div>
+    <p class="small brass" id="bidlabel"></p>
+    <h1 id="bidwho"></h1>
+    <p class="muted" id="bidsong"></p>
+  </div>
+  <div class="panel">
+    <div class="secs"><b id="bidsecs">–</b><span class="muted">sek. <span id="bidvariant"></span></span></div>
+    <p id="bidstate"></p>
+    <div id="bidgrid" class="bidgrid"></div>
+    <button id="bidpass" type="button"></button>
+    <button id="bidundo" type="button" class="fixbtn">Fortryd det sidste bud</button>
+  </div>
+  <button id="bidgo" type="button" class="primary big" hidden></button>
+  <div class="panel"><div id="bidteams" class="stack"></div></div>
+  <button id="bidquit" type="button" class="back">Stop spillet</button>
+</section>
+
 <!-- QUIZ: SPIL -->
 <section id="v-game" hidden>
   <div>
@@ -556,7 +579,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   function saveTeams(){store('sekundquiz.teams',teams)}
 
   /* ---------- visninger ---------- */
-  var VIEWS=['home','lists','show','edit','setup','round','pre','game','end','jboard','jcell','spick','stop','import'];
+  var VIEWS=['home','lists','show','edit','setup','round','pre','bid','game','end','jboard','jcell','spick','stop','import'];
   function show(v){
     VIEWS.forEach(function(n){$('v-'+n).hidden=n!==v});
     if(v==='lists')drawLists();
@@ -825,7 +848,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     };
   }
 
-  /* ---------- opsætning, fælles for alle fire spil ---------- */
+  /* ---------- opsætning, fælles for alle spil ---------- */
   var GAMES=[
     {key:'free',name:'Først til svaret',short:'Alle gætter på samme sang. Den hurtigste får pointene.',
       help:'Alle hold gætter på samme sang. Det hold, der først råber det rigtige svar, får pointene.'},
@@ -833,6 +856,8 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
       help:'Alle hører samme sang, men holdene skiftes til at svare. Holdet med turen må gætte, passe eller bede om 1 sek. mere. Ved forkert svar eller pas går turen videre. Næste sang starter hos det næste hold.'},
     {key:'own',name:'Hver sin sang',short:'Hvert hold får sin egen sang. Gætter de forkert, må de andre stjæle.',
       help:'Hver sang tilhører ét hold. De bestemmer selv, hvor langt klippet skal være, og har ét gæt. Svarer de forkert, må de andre hold stjæle sangen til halve point. En omgang er én sang til hvert hold, og et nyt hold begynder hver omgang. Går antallet af sange ikke op i antallet af hold, springes de sidste over, så alle får lige mange.'},
+    {key:'bid',name:'Budrunden',short:'Holdene byder på, hvor få sekunder de skal bruge.',
+      help:'Før hver sang byder holdene på skift: hvor få sekunder skal I bruge for at gætte den? Hvert bud skal være lavere end det forrige, og et hold, der passer, er ude af budgivningen. Det laveste bud får klippet i den længde og har ét gæt. Rigtigt svar giver point efter længden, forkert koster det halve, og så må de andre gætte på et længere klip. Et nyt hold byder først ved hver sang. Kræver mindst to hold.'},
     {key:'stop',name:'Stop sangen',short:'Sangen spiller, og pointene falder. Råb stop, når I kan den.',
       help:'Sangen spiller fra smagsprøvens start, og pointene falder, mens den spiller: fra 100 til 10 på 15 sekunder. Det første hold, der råber stop, må gætte. Rigtigt svar giver pointene, forkert koster det halve, og så spiller sangen videre. Alle må stoppe igen. Før hver sang vælger holdene på skift et benspænd, og sværere benspænd ganger pointene op.'},
     {key:'jeo',name:'Jeopardy',short:'Vælg felter på et bræt med benspænd og længder.',
@@ -904,7 +929,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     var stopG=game.key==='stop';
     $('roundpanel').hidden=jeo||stopG;
     $('stoppanel').hidden=!stopG;$('startwrap').hidden=stopG;
-    $('prewrap').hidden=jeo||stopG||game.key==='free';
+    $('prewrap').hidden=jeo||stopG||game.key==='free'||game.key==='bid';
     drawSegs();drawRounds();
   }
   $('clearpools').addEventListener('click',function(){
@@ -996,6 +1021,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   $('start').addEventListener('click',function(){
     var msg=$('startmsg');msg.textContent='';
     refreshPools();
+    if(game.key==='bid'&&teams.length<2){msg.textContent='Budrunden kræver mindst to hold.';return}
     var err=game.key==='jeo'?buildBoard():game.key==='stop'?buildStop():buildQuiz();
     if(err){msg.textContent=err;return}
     if(!OC){msg.textContent='Browseren kan ikke afspille lyd her. Prøv at åbne siden i Safari.';return}
@@ -1050,8 +1076,9 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   }
   function pickExtra(){var c=extraChoices();return c[Math.floor(Math.random()*c.length)]}
   function gate(){
-    var locked=!step.tracks||step.phase==='pre';
+    var locked=!step.tracks||step.phase==='pre'||step.phase==='bid';
     $('play').disabled=locked;$('more').disabled=locked;
+    bidLock();
   }
   /* titlen giver sangens værdi; kan holdet også kunstneren, er der en lille bonus */
   function bonus(){return 2*(rounds[step.r].double?2:1)}
@@ -1131,9 +1158,9 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
       $('rounddesc').textContent=rd.theme==='mix'&&opts.playmode==='own'?'Alle hold får samme benspænd i en omgang, og så skifter det. Det står på skærmen, hvilket der gælder.':t.desc;
       $('roundextra').textContent=(rd.double?'Dobbelt point i denne runde. ':'')+count+(count===1?' opgave.':' opgaver.');
       show('round');
-    }else{newSong();show(step.phase==='pre'?'pre':'game')}
+    }else{newSong();stage()}
   }
-  $('roundgo').addEventListener('click',function(){newSong();show(step.phase==='pre'?'pre':'game')});
+  $('roundgo').addEventListener('click',function(){newSong();stage()});
 
   /* −1 og +1 ligger bag knappen Ret point, så de ikke forveksles med point for sangen */
   var fixing=false;
@@ -1196,7 +1223,8 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     $('bonushelp').textContent=turns?'':'Tryk på det, holdet gættede. Tryk igen for at fortryde.';
     $('bonushelp').hidden=turns;
     $('jokerhelp').hidden=!turns&&!canJoker;
-    $('jokerhelp').textContent=turns?'Butik: holdet med turen kan købe for sine point. Prisen betales, uanset om svaret er rigtigt, og man kan ikke købe for mere, end man har. En joker fjerner benspændet for holdets eget forsøg, men kan ikke købes, når holdet selv har satset. Nyt benspænd bytter det ud med et tilfældigt andet, nyt sted flytter klippet, og dobbelt tid gør hvert sekund dobbelt så langt.'
+    $('jokerhelp').textContent=opts.playmode==='bid'?'Budrunden: et rigtigt svar giver point efter klippets længde, og kan holdet også kunstneren, er der en lille bonus. Svarer holdet med buddet forkert, mister det det halve, og så må de andre gætte på et længere klip.'
+      :turns?'Butik: holdet med turen kan købe for sine point. Prisen betales, uanset om svaret er rigtigt, og man kan ikke købe for mere, end man har. En joker fjerner benspændet for holdets eget forsøg, men kan ikke købes, når holdet selv har satset. Nyt benspænd bytter det ud med et tilfældigt andet, nyt sted flytter klippet, og dobbelt tid gør hvert sekund dobbelt så langt.'
       :'Joker: holdet hører klippet uden benspænd, men får kun halve point for titlen. Én joker pr. hold.';
   }
 
@@ -1238,6 +1266,73 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     drawTeams($('preteams'),false);
   }
 
+  /* Budrunden: før hver sang byder holdene på skift ned, hvor få sekunder de skal bruge. Hvert bud skal være lavere end
+     det forrige, og et hold, der passer, er ude af budgivningen. Det laveste bud får sangen. step.bid: {who: holdet, der
+     skal byde (-1, når budet er afgjort), by: holdet med det laveste bud, secs: buddet, out: hold, der har passet, hist} */
+  var BID_MAX=10;
+  function bidWorth(s){return (POINTS[s-1]||1)*(rounds[step.r].double?2:1)}
+  function bidNext(b){
+    var n=teams.length,k=b.who;
+    for(var c=0;c<n;c++){k=(k+1)%n;if(!b.out[k]&&k!==b.by)return k}
+    return -1;
+  }
+  function drawBid(){
+    var b=step.bid,won=b.who<0,s=b.secs,i;
+    function act(fn){
+      b.hist.push({who:b.who,by:b.by,secs:b.secs,out:Object.assign({},b.out)});
+      fn();drawBid();
+    }
+    $('bidlabel').textContent=$('roundlabel').textContent;
+    $('bidsong').textContent=$('songno').textContent;
+    $('bidwho').textContent=won?teams[b.by].name+' får sangen':teams[b.who].name+' byder';
+    $('bidsecs').textContent=s||'–';
+    $('bidvariant').textContent=baseTheme()==='zap'?'zapperen':variantText();
+    $('bidstate').textContent=won?'Rigtigt svar giver '+bidWorth(s)+' point. Forkert koster '+Math.ceil(bidWorth(s)/2)+', og så må de andre gætte på et længere klip.'
+      :s?'Laveste bud: '+teams[b.by].name+'. Byd lavere, eller pas.':'Hvor få sekunder skal I bruge for at gætte sangen? Jo færre, jo flere point.';
+    var grid=$('bidgrid');grid.textContent='';grid.hidden=won;
+    for(i=1;i<=BID_MAX;i++)(function(n){
+      var bt=el('button');bt.type='button';bt.disabled=!!s&&n>=s;
+      bt.appendChild(el('b',null,String(n)));bt.appendChild(el('small',null,'+'+bidWorth(n)));
+      bt.setAttribute('aria-label',(won?'':teams[b.who].name+' byder ')+n+' sek., '+bidWorth(n)+' point');
+      bt.addEventListener('click',function(){act(function(){b.by=b.who;b.secs=n;b.who=n===1?-1:bidNext(b)})});
+      grid.appendChild(bt);
+    })(i);
+    var pass=$('bidpass');pass.hidden=won;
+    if(!won){pass.textContent=teams[b.who].name+' passer';pass.disabled=!s}
+    pass.onclick=function(){act(function(){b.out[b.who]=true;b.who=bidNext(b)})};
+    var undo=$('bidundo');undo.hidden=!b.hist.length;
+    undo.onclick=function(){var h=b.hist.pop();b.who=h.who;b.by=h.by;b.secs=h.secs;b.out=h.out;drawBid()};
+    $('bidgo').hidden=!won;
+    if(won)$('bidgo').textContent='Spil klippet ('+s+' sek.)';
+    var box=$('bidteams');box.textContent='';
+    teams.forEach(function(tm,k){
+      var row=teamRow(tm,k===b.who?' turn':'');
+      var note=k===b.by?(won?'får sangen':'laveste bud'):b.out[k]?'passer':'';
+      if(note)row.insertBefore(el('span','small muted',note),row.lastChild);
+      box.appendChild(row);
+    });
+  }
+  $('bidgo').addEventListener('click',function(){
+    var b=step.bid;
+    L=b.secs;step.turn=b.by;step.phase='turn';step.last='';
+    saveTeams();drawLen();gate();show('game');
+    if(step.tracks)playClip(L,step.plain);
+  });
+  $('bidquit').addEventListener('click',finish);
+  /* I Budrunden ligger længden fast, mens holdet med buddet svarer. Bagefter kan den kun gøres længere end buddet. */
+  function bidLock(){
+    if(opts.playmode!=='bid'||!step)return;
+    var p=step.phase;
+    if(p==='bid'||p==='turn'){$('less').disabled=$('more').disabled=true;return}
+    $('more').disabled=!step.tracks;
+    if(p==='open')$('less').disabled=L<=step.bid.secs+1;
+  }
+  function stage(){
+    if(step.phase==='pre')show('pre');
+    else if(step.phase==='bid'){drawBid();show('bid')}
+    else show('game');
+  }
+
   /* Turboksen: hvem har turen, og knapperne til at dømme svaret (Gæt på omgang og Hver sin sang) */
   function drawTurn(on){
     var box=$('turnbox');box.hidden=!on;box.textContent='';
@@ -1249,6 +1344,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     function verdict(row,label,cls,fn){btn(row,label,cls,function(){
       var u={scores:teams.map(function(t){return t.score})};
       ['turn','phase','last','msg','found','plain'].forEach(function(k){u[k]=step[k]});
+      u.L=L;
       fn();step.undo=u;redraw();
     })}
     function undoButton(){
@@ -1258,6 +1354,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
         var u=step.undo;step.undo=null;
         teams.forEach(function(t,k){t.score=u.scores[k]});
         ['turn','phase','last','msg','found','plain'].forEach(function(k){step[k]=u[k]});
+        if(opts.playmode==='bid')L=u.L;
         redraw();
       });
       box.appendChild(b);
@@ -1265,6 +1362,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     function give(k,pts,text){teams[k].score+=pts;step.phase='done';step.msg=teams[k].name+' fik '+pts+' point'+(text||'')+'.';redraw()}
     if(step.phase==='done'){box.appendChild(el('p','who',step.msg));undoButton();return}
     if(step.phase==='pre'){drawPre();return}
+    if(step.phase==='bid'){drawBid();return}
     if(step.phase==='steal'){
       var half=Math.ceil(worth()/2);
       box.appendChild(el('p','who','De andre må stjæle'));
@@ -1272,6 +1370,38 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
       var sr=el('div','row');
       teams.forEach(function(o,k){if(k!==i)verdict(sr,o.name+' +'+half,'pt',function(){give(k,half,' for at stjæle sangen')})});
       box.appendChild(sr);undoButton();
+      return;
+    }
+    if(opts.playmode==='bid'){
+      var bw=worth(),pen=Math.ceil(bw/2);
+      /* i Dobbeltsengen gives der point pr. sang, og der spilles videre, til begge er gættet */
+      var bidRight=function(k,p){
+        step.found+=1;
+        if(step.found>=step.songs.length){give(k,p);return}
+        teams[k].score+=p;
+        step.last=teams[k].name+' gættede den ene sang og fik '+p+' point. Én sang mangler.';
+      };
+      if(step.phase==='open'){
+        box.appendChild(el('p','who','De andre må gætte'));
+        box.appendChild(el('p','small muted',(step.last?step.last+' ':'')+'Spil klippet, og giv det 1 sek. mere, til et hold kan den. Det første hold med det rigtige svar får pointene.'));
+        var orow=el('div','row');
+        teams.forEach(function(o,k){if(k!==i)verdict(orow,o.name+' +'+bw,'pt',function(){bidRight(k,bw)})});
+        box.appendChild(orow);
+        var nrow=el('div','row');
+        verdict(nrow,'Ingen gætter den',null,function(){step.phase='done';step.msg='Ingen point for denne sang.'});
+        box.appendChild(nrow);undoButton();
+        return;
+      }
+      box.appendChild(el('p','who',tm.name+' har budt '+step.bid.secs+' sek.'));
+      box.appendChild(el('p','small muted',(step.last?step.last+' ':'')+'Kun de må svare, og de har ét gæt. Forkert svar koster '+pen+' point.'));
+      var brow=el('div','row');
+      verdict(brow,'Titel +'+bw,'pt',function(){bidRight(i,bw)});
+      verdict(brow,'Titel og kunstner +'+(bw+bonus()),'pt',function(){bidRight(i,bw+bonus())});
+      verdict(brow,'Forkert −'+pen,null,function(){
+        tm.score-=pen;step.phase='open';L=step.bid.secs+1;
+        step.last=tm.name+' svarede forkert og mistede '+pen+' point.';
+      });
+      box.appendChild(brow);undoButton();
       return;
     }
     var staked=step.stake===i;
@@ -1360,6 +1490,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     var n=Math.max(10,L);
     for(var i=1;i<=n;i++){tk.appendChild(el('i',i<=L?'f':null))}
     drawTeams($('teams'),true);
+    bidLock();
   }
 
   /* henter og afkoder smagsprøverne for en opgaves sange */
@@ -1391,7 +1522,8 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     step.phase='turn';step.last='';step.msg='';step.hints={};step.found=0;
     step.extra=null;step.stake=-1;step.lost=0;step.dtime=false;step.preOwn=false;step.had=[];step.swapped=false;step.moved=false;
     /* sabotage og sats findes kun i runder uden benspænd */
-    if(opts.playmode!=='free'&&opts.premode==='on'&&theme()==='plain')step.phase='pre';
+    if(opts.playmode!=='free'&&opts.playmode!=='bid'&&opts.premode==='on'&&theme()==='plain')step.phase='pre';
+    if(opts.playmode==='bid'){step.phase='bid';step.bid={who:step.turn,by:-1,secs:0,out:{},hist:[]}}
     $('answer').hidden=true;$('reveal').hidden=false;
     $('roundlabel').textContent='Runde '+(step.r+1)+' · '+THEMES[rounds[step.r].theme].name+(rounds[step.r].double?' · dobbelt point':'');
     $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1)+' af '+steps.length;
