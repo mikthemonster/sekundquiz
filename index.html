@@ -447,7 +447,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     mash:{name:'Dobbeltsengen',desc:'To sange spilles oven i hinanden. Der er point for hver sang, I gætter, og klippet fortsætter, til begge er gættet.'},
     preecho:{name:'Ekko fra fremtiden',desc:'Ekkoet kommer før lyden i stedet for efter.'},
     mix:{name:'Rodekassen',desc:'Benspændet skifter fra sang til sang. Det står på skærmen, hvilket der gælder for hver sang.'},
-    precave:{name:'Tom domkirke',desc:'I hører kun genklangen, der svulmer op. Selve lyden kommer aldrig.'},
+    precave:{name:'Tom domkirke',desc:'Genklangen svulmer op foran hver lyd, og selve sangen anes kun svagt bagved.'},
     phones:{name:'Datterens walkman',desc:'Emo-teenagedatteren sidder ved siden af med sin walkman. I hører kun det, der siver ud af høretelefonerne.'},
     wobble:{name:'Skæv plade',desc:'Pladen er skæv, så sangen gynger op og ned i fart og tonehøjde.'},
     zap:{name:'Zapperen',desc:'Benspændet skifter, hver gang klippet bliver et sekund længere. Går I tilbage til en kortere længde, får I det gamle igen.'}
@@ -1437,9 +1437,11 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     var rms=Math.sqrt(sum/(2*n||1));
     return rms<0.0005?0:Math.min(6,0.12/rms);
   }
+  /* Tom domkirke: genklangens længde, hvor svagt selve sangen anes bagved (i forhold til genklangen), og lydstyrken */
+  var CAVE_TAIL=2,CAVE_DRY=0.35,CAVE_RMS=0.12;
   function hall(c0){
     if(hallIR)return hallIR;
-    var sr=SR,n=Math.floor(sr*2.8);hallIR=c0.createBuffer(2,n,sr);
+    var sr=SR,n=Math.floor(sr*CAVE_TAIL);hallIR=c0.createBuffer(2,n,sr);
     for(var c=0;c<2;c++){
       var d=hallIR.getChannelData(c);
       for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
@@ -1528,7 +1530,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     var pre=t==='preecho'?'echo':(t==='precave'?'cave':null);
     if(!pre){output(seg);return}
     /* Omvendt rum: vend klippet, læg rummet på, og vend resultatet tilbage */
-    var off=new OC(2,n+Math.floor(2.8*sr),sr),ob=off.createBuffer(2,n,sr);
+    var tn=Math.floor((pre==='cave'?CAVE_TAIL:2.8)*sr),off=new OC(2,n+tn,sr),ob=off.createBuffer(2,n,sr);
     for(c=0;c<2;c++){Array.prototype.reverse.call(seg[c]);ob.getChannelData(c).set(seg[c])}
     var os=off.createBufferSource();os.buffer=ob;
     roomChain(off,os,off.destination,pre);os.start(0);
@@ -1538,7 +1540,20 @@ details.group>.chips,details.group>.stack{margin-top:8px}
         var x=new Float32Array(r.getChannelData(ch));Array.prototype.reverse.call(x);res.push(x);
         for(j=0;j<x.length;j++){var a=x[j]<0?-x[j]:x[j];if(a>pk)pk=a}
       }
-      if(pk>0.95){for(ch=0;ch<2;ch++)for(j=0;j<res[ch].length;j++)res[ch][j]*=0.95/pk}
+      if(pre==='cave'){
+        /* selve sangen lægges svagt ind bag genklangen (seg er vendt, og sangen ligger tn efter starten), og det hele
+           gøres lige så højt som de andre benspænd */
+        var len=res[0].length,we=0,de=0,ss=0,g,v;
+        for(ch=0;ch<2;ch++){for(j=0;j<len;j++)we+=res[ch][j]*res[ch][j];for(j=0;j<n;j++)de+=seg[ch][j]*seg[ch][j]}
+        var k=de?CAVE_DRY*Math.sqrt((we/len)/(de/n)):0;
+        pk=0;
+        for(ch=0;ch<2;ch++)for(j=0;j<len;j++){
+          v=res[ch][j]+(j>=tn?k*seg[ch][n-1-(j-tn)]:0);res[ch][j]=v;ss+=v*v;
+          if(v>pk)pk=v;else if(-v>pk)pk=-v;
+        }
+        g=pk?Math.min(0.95/pk,ss?CAVE_RMS/Math.sqrt(ss/(2*len)):1):1;
+        for(ch=0;ch<2;ch++)for(j=0;j<len;j++)res[ch][j]*=g;
+      }else if(pk>0.95){for(ch=0;ch<2;ch++)for(j=0;j<res[ch].length;j++)res[ch][j]*=0.95/pk}
       output(res);
     };
     off.startRendering();
