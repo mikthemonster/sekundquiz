@@ -115,6 +115,13 @@ details.group>.chips,details.group>.stack{margin-top:8px}
 .dock{position:sticky;bottom:0;margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 82%,transparent);display:flex;flex-direction:column;gap:6px}
 .dock p{background:var(--bg)}
 .status{min-height:1.45em}
+.listbtn.choice{min-height:60px}
+.listbtn.choice span:first-child{display:flex;flex-direction:column;gap:2px}
+.listbtn.choice small{font-size:14px;color:var(--muted);font-weight:400}
+.listbtn.choice span.f{font-family:var(--display);font-weight:800;font-size:22px;color:var(--brass)}
+.sbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.sbar i{display:block;height:100%;width:100%;background:var(--brass)}
+.stopbtn{font-size:32px;min-height:104px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){button{transition:background .12s,border-color .12s}}
 </style>
@@ -193,7 +200,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   <button id="dellist" type="button">Slet playlisten</button>
 </section>
 
-<!-- OPSÆTNING: FÆLLES FOR ALLE FIRE SPIL -->
+<!-- OPSÆTNING: FÆLLES FOR ALLE SPIL -->
 <section id="v-setup" hidden>
   <button type="button" class="back" data-go="home">‹ Forside</button>
   <div>
@@ -232,6 +239,11 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     <div id="customrounds" class="stack" style="gap:16px"></div>
     <p class="small muted" id="total"></p>
   </div>
+  <div class="panel" id="stoppanel" hidden>
+    <h2>Sange</h2>
+    <div class="stack"><label class="small muted" for="nstop">Sange pr. hold</label><select id="nstop"></select></div>
+    <p class="small muted" id="stoptotal"></p>
+  </div>
   <div class="panel">
     <div id="prewrap" class="stack">
       <h2>Sabotage og sats</h2>
@@ -241,10 +253,12 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       </div>
       <p class="small muted">Gælder kun runder uden benspænd. Før hver sang kan et andet hold betale for at lægge et benspænd på, og holdet med turen kan satse: et benspænd mod halvanden gang så mange point.</p>
     </div>
-    <h2>Klippet starter</h2>
-    <div class="seg" id="startmode">
-      <button type="button" data-v="random">Et tilfældigt sted</button>
-      <button type="button" data-v="begin">Fra smagsprøvens start</button>
+    <div id="startwrap" class="stack">
+      <h2>Klippet starter</h2>
+      <div class="seg" id="startmode">
+        <button type="button" data-v="random">Et tilfældigt sted</button>
+        <button type="button" data-v="begin">Fra smagsprøvens start</button>
+      </div>
     </div>
     <p class="small muted">Slå lydløs-knappen på siden af telefonen fra, ellers kan klippene være uden lyd.</p>
   </div>
@@ -356,6 +370,54 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   <button id="jback" type="button" class="primary big" hidden>Tilbage til brættet</button>
 </section>
 
+<!-- STOP SANGEN: HOLDET VÆLGER BENSPÆND -->
+<section id="v-spick" hidden>
+  <div>
+    <p class="small brass" id="spicklabel"></p>
+    <h1 id="spickwho"></h1>
+    <p class="muted small">Sværere benspænd ganger pointene op. Et forkert svar koster halvdelen af det, sangen var værd, da holdet stoppede den.</p>
+  </div>
+  <div id="spicklist" class="stack"></div>
+  <div class="panel"><div id="spickteams" class="stack"></div></div>
+  <button id="spickquit" type="button" class="back">Stop spillet</button>
+</section>
+
+<!-- STOP SANGEN: SANGEN SPILLER -->
+<section id="v-stop" hidden>
+  <div>
+    <p class="small brass" id="slabel"></p>
+    <h1 id="sname"></h1>
+    <p class="muted" id="sby"></p>
+  </div>
+  <div class="panel">
+    <div class="secs"><b id="sval">100</b><span class="muted">point</span></div>
+    <div class="sbar" aria-hidden="true"><i id="sbar"></i></div>
+    <p class="small muted">Forkert svar koster <b id="spen" class="brass"></b> point</p>
+    <p class="small brass" id="svariant" hidden></p>
+    <p class="status small muted" id="sstatus" role="status"></p>
+  </div>
+  <button id="sgo" type="button" class="primary big"></button>
+  <div class="panel" id="sjudge" hidden>
+    <h2 id="sjudgehead"></h2>
+    <p class="small muted">Tryk på det hold, der stoppede sangen.</p>
+    <div id="sjudgerows" class="stack"></div>
+    <button id="sresume" type="button" class="fixbtn">Ingen svarede, spil videre</button>
+  </div>
+  <p id="smsg" class="brass" role="status" hidden></p>
+  <div class="panel">
+    <p class="answer" id="sanswer" hidden></p>
+    <button id="sreveal" type="button">Vis svaret</button>
+    <button id="srest" type="button" hidden>Spil resten af sangen</button>
+  </div>
+  <div class="panel">
+    <h2>Point</h2>
+    <div id="steams" class="stack"></div>
+    <button id="sundo" type="button" class="fixbtn" hidden>Fortryd det sidste svar</button>
+  </div>
+  <button id="sgive" type="button">Ingen gætter den</button>
+  <button id="squit" type="button" class="back">Stop spillet</button>
+</section>
+
 <!-- QUIZ: SLUT -->
 <section id="v-end" hidden>
   <h1>Spillet er slut</h1>
@@ -443,7 +505,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   function saveTeams(){store('sekundquiz.teams',teams)}
 
   /* ---------- visninger ---------- */
-  var VIEWS=['home','lists','show','edit','setup','round','pre','game','end','jboard','jcell'];
+  var VIEWS=['home','lists','show','edit','setup','round','pre','game','end','jboard','jcell','spick','stop'];
   function show(v){
     VIEWS.forEach(function(n){$('v-'+n).hidden=n!==v});
     if(v==='lists')drawLists();
@@ -719,6 +781,8 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       help:'Alle hører samme sang, men holdene skiftes til at svare. Holdet med turen må gætte, passe eller bede om 1 sek. mere. Ved forkert svar eller pas går turen videre. Næste sang starter hos det næste hold.'},
     {key:'own',name:'Hver sin sang',short:'Hvert hold får sin egen sang. Gætter de forkert, må de andre stjæle.',
       help:'Hver sang tilhører ét hold. De bestemmer selv, hvor langt klippet skal være, og har ét gæt. Svarer de forkert, må de andre hold stjæle sangen til halve point. En omgang er én sang til hvert hold, og et nyt hold begynder hver omgang. Går antallet af sange ikke op i antallet af hold, springes de sidste over, så alle får lige mange.'},
+    {key:'stop',name:'Stop sangen',short:'Sangen spiller, og pointene falder. Råb stop, når I kan den.',
+      help:'Sangen spiller fra smagsprøvens start, og pointene falder, mens den spiller: fra 100 til 10 på 15 sekunder. Det første hold, der råber stop, må gætte. Rigtigt svar giver pointene, forkert koster det halve, og så spiller sangen videre. Alle må stoppe igen. Før hver sang vælger holdene på skift et benspænd, og sværere benspænd ganger pointene op.'},
     {key:'jeo',name:'Jeopardy',short:'Vælg felter på et bræt med benspænd og længder.',
       help:'Et bræt med benspænd på den ene led og klippets længde på den anden. Holdene skiftes til at vælge et felt og har ét gæt. Korte klip giver flest point. Brættet bruger 25 sange.'}
   ];
@@ -732,7 +796,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
 
   /* Valgene huskes til næste gang. custom er null eller én indstilling pr. runde: {theme,per,double,pools}; pools null = spillets playlister */
   var opts=(function(){
-    var o={rounds:3,per:5,theme:'blend',startmode:'random',premode:'on',custom:null},s=load('sekundquiz.setup',{});
+    var o={rounds:3,per:5,theme:'blend',startmode:'random',premode:'on',custom:null,stopPer:3},s=load('sekundquiz.setup',{});
     Object.keys(o).forEach(function(k){if(s&&s[k]!=null)o[k]=s[k]});
     if(!Array.isArray(o.custom))o.custom=null;
     if(o.custom)o.custom.forEach(function(c){if(c.theme!=='random'&&!THEMES[c.theme])c.theme='random'});
@@ -754,6 +818,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       del.addEventListener('click',function(){teams.splice(i,1);saveTeams();drawTeamEdit()});
       r.appendChild(inp);r.appendChild(del);box.appendChild(r);
     });
+    drawStopTotal();
   }
   $('addteam').addEventListener('click',function(){teams.push({name:'Hold '+(teams.length+1),score:0});saveTeams();drawTeamEdit()});
 
@@ -784,8 +849,10 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     var box=$('setuppools');box.textContent='';
     drawChooser(box,openGroups,chosen,function(){store('sekundquiz.pools',chosen);$('startmsg').textContent='';drawSummary()});
     poolsNote(box);drawSummary();
-    $('roundpanel').hidden=jeo;
-    $('prewrap').hidden=jeo||game.key==='free';
+    var stopG=game.key==='stop';
+    $('roundpanel').hidden=jeo||stopG;
+    $('stoppanel').hidden=!stopG;$('startwrap').hidden=stopG;
+    $('prewrap').hidden=jeo||stopG||game.key==='free';
     drawSegs();drawRounds();
   }
   $('clearpools').addEventListener('click',function(){
@@ -877,12 +944,13 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   $('start').addEventListener('click',function(){
     var msg=$('startmsg');msg.textContent='';
     refreshPools();
-    var err=game.key==='jeo'?buildBoard():buildQuiz();
+    var err=game.key==='jeo'?buildBoard():game.key==='stop'?buildStop():buildQuiz();
     if(err){msg.textContent=err;return}
     if(!OC){msg.textContent='Browseren kan ikke afspille lyd her. Prøv at åbne siden i Safari.';return}
     teams.forEach(function(t){t.score=0;t.joker=false});saveTeams();
     fixing=false;step=null;
     if(game.key==='jeo'){drawBoard();show('jboard')}
+    else if(game.key==='stop')stopPick();
     else{opts.playmode=game.key;idx=0;enter()}
   });
 
@@ -1423,20 +1491,29 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     if(!step.tracks)return;
     if(!step.marked){step.marked=true;markPlayed(step.songs)}
     stop();unlockPlayer();
-    var t=plain?'plain':theme(),sr=SR;
+    var my=playToken;
+    $('status').textContent='Spiller …';
     /* x er det ekstra benspænd fra sabotage eller sats; en joker fjerner begge */
-    var x=plain?null:step.extra,has=function(k){return t===k||x===k};
+    renderClip({tracks:step.tracks,t:plain?'plain':theme(),x:plain?null:step.extra,fast:fast(),dtime:step.dtime,len:len,toEnd:toEnd},
+      function(chs){playWav(chs,my)});
+  }
+  /* Regner et klip færdigt med benspændet o.t (og o.x oven i) og giver de to kanaler til done.
+     o.len er lyttetiden. o.toEnd giver resten af smagsprøven fra startstedet, højst o.maxOut sekunder at høre. */
+  function renderClip(o,done){
+    var t=o.t,x=o.x,sr=SR,has=function(k){return t===k||x===k};
     var damp=has('phones')?'phones':(has('water')?'water':(has('wall')?'wall':null));
-    var rate=t==='speed'?(fast()?2:0.5):1;
+    var rate=t==='speed'?(o.fast?2:0.5):1;
     /* Skæv plade: ± 3 halvtoner, 2,5 bølger pr. sekund */
     var wobUp=Math.pow(2,3/12),wobHz=2.5,wobMid=(wobUp+1/wobUp)/2,wobAmp=(wobUp-1/wobUp)/2;
     if(has('wobble'))rate=wobMid;
     /* i halv fart tælles sekunderne i sangen, så klippet varer dobbelt så længe at høre */
     /* Tom domkirke får også dobbelt tid, fordi genklangen er svær at gætte ud fra */
-    var n=Math.floor(Math.min(len*Math.max(rate,1)*(t==='precave'?2:1)*(step.dtime?2:1),28)*sr),c,i;
-    /* toEnd: fra klippets startsted og resten af smagsprøven */
-    if(toEnd)n=Math.min.apply(null,step.tracks.map(function(tr){return tr.buf.length-Math.floor(tr.start*sr)}));
-    var segs=step.tracks.map(function(tr){return segment(tr,Math.min(n,tr.buf.length),t==='chop')});
+    var n=Math.floor(Math.min(o.len*Math.max(rate,1)*(t==='precave'?2:1)*(o.dtime?2:1),28)*sr),c,i;
+    if(o.toEnd){
+      n=Math.min.apply(null,o.tracks.map(function(tr){return tr.buf.length-Math.floor(tr.start*sr)}));
+      if(o.maxOut)n=Math.min(n,Math.floor(o.maxOut*rate*sr));
+    }
+    var segs=o.tracks.map(function(tr){return segment(tr,Math.min(n,tr.buf.length),t==='chop')});
     var seg=segs[0];n=seg[0].length;
     if(segs.length>1){
       var b=segs[1],m=Math.min(n,b[0].length),ga=level(seg),gb=level(b),peak=0;
@@ -1449,8 +1526,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     var edge=Math.floor(0.012*sr);
     for(c=0;c<2;c++){var d=seg[c];for(i=0;i<edge&&i<n;i++){d[i]*=i/edge;d[n-1-i]*=i/edge}}
 
-    var my=playToken,pre=t==='preecho'?'echo':(t==='precave'?'cave':null);
-    $('status').textContent='Spiller …';
+    var pre=t==='preecho'?'echo':(t==='precave'?'cave':null);
     if(!pre){output(seg);return}
     /* Omvendt rum: vend klippet, læg rummet på, og vend resultatet tilbage */
     var off=new OC(2,n+Math.floor(2.8*sr),sr),ob=off.createBuffer(2,n,sr);
@@ -1458,7 +1534,6 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     var os=off.createBufferSource();os.buffer=ob;
     roomChain(off,os,off.destination,pre);os.start(0);
     off.oncomplete=function(e){
-      if(my!==playToken)return;
       var r=e.renderedBuffer,res=[],pk=0,j,ch;
       for(ch=0;ch<2;ch++){
         var x=new Float32Array(r.getChannelData(ch));Array.prototype.reverse.call(x);res.push(x);
@@ -1498,7 +1573,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
       if(damp==='phones')node=phonesChain(ctx,raw,bus);
       node.connect(bus);
       raw.start(0);
-      ctx.oncomplete=function(e){playWav([e.renderedBuffer.getChannelData(0),e.renderedBuffer.getChannelData(1)],my)};
+      ctx.oncomplete=function(e){done([e.renderedBuffer.getChannelData(0),e.renderedBuffer.getChannelData(1)])};
       ctx.startRendering();
     }
   }
@@ -1514,7 +1589,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   }
   $('reveal').addEventListener('click',reveal);
   function finish(){
-    stop();loadToken++;
+    stop();loadToken++;clearInterval(sTimer);sTok++;
     drawTeams($('final'),false);show('end');
   }
   $('next').addEventListener('click',function(){
@@ -1636,6 +1711,258 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     jeo.turn=(jeo.turn+1)%teams.length;
     drawBoard();show('jboard');
   });
+  /* ---------- Stop sangen: sangen spiller, pointene falder, og det første hold, der råber stop, må gætte ---------- */
+  /* Pointene falder fra 100 til 10 over 15 sekunders afspilning og bliver så på 10. Benspændet ganger dem op.
+     Et forkert svar koster det halve af værdien, da holdet stoppede, og sangen spiller videre. */
+  var STOP_TOP=100,STOP_FLOOR=10,STOP_TIME=15,STOP_MAX=30;   /* STOP_MAX: højst så mange sekunder at høre */
+  var STOP_CHOICES=[
+    {k:'plain',f:1},
+    {k:'rev',f:1.5},{k:'phones',f:1.5},{k:'fast',t:'speed',fast:true,name:'Smølf (dobbelt fart)',f:1.5},
+    {k:'water',f:2},{k:'preecho',f:2},{k:'zap',f:2},{k:'chop',f:2},
+    {k:'slow',t:'speed',fast:false,name:'Snegl (halv fart)',f:3},{k:'wobble',f:3},{k:'wall',f:3},
+    {k:'precave',f:4}
+  ];
+  STOP_CHOICES.forEach(function(c){c.t=c.t||c.k;c.name=c.name||THEMES[c.k].name});
+  /* Zapperen skifter hvert 3. sekund, og kun mellem dem, der ikke ændrer tiden */
+  var STOP_ZAPS=['rev','wall','water','chop','phones','wobble'],ZAP_SECS=3;
+  var sg=null,sTimer=0,sTok=0;
+  function fmtF(f){return '×'+String(f).replace('.',',')}
+  function stopValue(t,f){
+    var b=STOP_TOP-(STOP_TOP-STOP_FLOOR)*Math.min(Math.max(t,0),STOP_TIME)/STOP_TIME;
+    return Math.round(b*f);
+  }
+  function penalty(v){return Math.round(v/2)}
+
+  (function(){for(var i=1;i<=10;i++){var o=el('option',null,nSongs(i));o.value=i;$('nstop').appendChild(o)}})();
+  function drawStopTotal(){
+    $('nstop').value=opts.stopPer;
+    $('stoptotal').textContent=nSongs(opts.stopPer*teams.length)+' i alt med '+teams.length+' hold. Holdene skiftes til at vælge benspænd, så alle vælger lige mange gange.';
+  }
+  $('nstop').addEventListener('change',function(){opts.stopPer=+this.value;saveOpts();$('startmsg').textContent='';drawStopTotal()});
+
+  function buildStop(){
+    if(!chosenNames(chosen).length)return 'Vælg mindst én playliste.';
+    draw=newDraw();
+    var need=opts.stopPer*teams.length,s=draw(chosen,need);
+    if(s.length<need)return 'De valgte playlister har kun '+nSongs(s.length)+'. Spillet skal bruge '+need+', så vælg en playliste mere eller færre sange pr. hold.';
+    sg={songs:s,idx:0,last:null,playNo:0};
+    return '';
+  }
+  function stopTeams(target,turn){
+    target.textContent='';
+    function redraw(){saveTeams();stopTeams(target,turn)}
+    teams.forEach(function(tm,i){target.appendChild(teamRow(tm,i===turn?' turn':'',redraw))});
+    target.appendChild(fixButton(redraw));
+  }
+
+  /* Før sangen: holdet med turen vælger benspænd. Sangen hentes imens. */
+  function stopPick(){
+    clearInterval(sTimer);stop();
+    if(sg.url){URL.revokeObjectURL(sg.url);sg.url=''}
+    var i=sg.idx,turn=i%teams.length;
+    sg.song=sg.songs[i];sg.tracks=null;sg.choice=null;sg.state='pick';sg.log=[];sg.failed=false;sg.err='';
+    sg.at=0;sg.frozen=0;sg.marked=false;sg.shown=false;sg.msg='';sg.bounds=null;sg.playNo++;
+    $('spicklabel').textContent='Stop sangen · sang '+(i+1)+' af '+sg.songs.length;
+    $('spickwho').textContent=teams[turn].name+' vælger benspænd';
+    var box=$('spicklist');box.textContent='';
+    STOP_CHOICES.forEach(function(c){
+      var b=el('button','listbtn choice');b.type='button';b.disabled=c.k===sg.last;
+      var a=el('span');a.appendChild(el('b',null,c.name));
+      a.appendChild(el('small',null,b.disabled?'Brugt ved sangen før':'Op til '+(STOP_TOP*c.f)+' · straf op til '+penalty(STOP_TOP*c.f)));
+      b.appendChild(a);b.appendChild(el('span','f',fmtF(c.f)));
+      b.setAttribute('aria-label',c.name+', point '+fmtF(c.f)+(b.disabled?', brugt ved sangen før':''));
+      b.addEventListener('click',function(){stopChoose(c)});
+      box.appendChild(b);
+    });
+    stopTeams($('spickteams'),turn);
+    show('spick');
+    sLoad(3);
+  }
+  function sLoad(tries){
+    var my=++sTok;
+    fetchTracks([sg.song]).then(function(tr){
+      if(my!==sTok)return;
+      tr[0].start=0;            /* sangen spiller fra smagsprøvens start */
+      sg.tracks=tr;
+      if(sg.choice)sRender();
+    }).catch(function(){
+      if(my!==sTok)return;
+      /* sangen kunne ikke hentes: træk en ny fra playlisterne, og prøv igen */
+      var other=tries>0?draw(chosen,1):[];
+      if(other.length){sg.song=sg.songs[sg.idx]=other[0];sLoad(tries-1);return}
+      sg.failed=true;if(sg.choice)drawStop();
+    });
+  }
+  function stopChoose(c){
+    sg.choice=c;sg.state='loading';
+    show('stop');drawStop();
+    if(sg.tracks)sRender();
+  }
+  /* Hele sangen regnes færdig med benspændet, før den kan startes, så den starter med det samme, der trykkes */
+  function sRender(){
+    var c=sg.choice,tr=sg.tracks[0],my=sTok;
+    function ready(chs,bounds){
+      if(my!==sTok||sg.choice!==c)return;
+      sg.url=wav(chs);sg.bounds=bounds||null;sg.state='ready';drawStop();
+    }
+    if(c.k!=='zap'){
+      renderClip({tracks:[tr],t:c.t,x:null,fast:c.fast,dtime:false,len:0,toEnd:true,maxOut:STOP_MAX},function(chs){ready(chs)});
+      return;
+    }
+    /* Zapperen: 3 sekunder ad gangen med hvert sit benspænd, aldrig det samme to gange i træk */
+    var order=[],bag=[],parts=[],k;
+    for(k=0;(k+1)*ZAP_SECS<=Math.min(tr.buf.duration,STOP_MAX);k++){
+      if(!bag.length){bag=STOP_ZAPS.slice();shuffle(bag);if(bag[bag.length-1]===order[order.length-1])bag.unshift(bag.pop())}
+      order.push(bag.pop());
+    }
+    (function next(k){
+      if(my!==sTok)return;
+      if(k>=order.length){
+        var len=0,at=0,bounds=[];parts.forEach(function(p){len+=p[0].length});
+        var out=[new Float32Array(len),new Float32Array(len)];
+        parts.forEach(function(p,j){out[0].set(p[0],at);out[1].set(p[1],at);at+=p[0].length;bounds.push({end:at/SR,t:order[j]})});
+        ready(out,bounds);return;
+      }
+      var ch=[];for(var i=0;i<300;i++)ch.push(Math.random());
+      renderClip({tracks:[{buf:tr.buf,start:k*ZAP_SECS,chop:ch}],t:order[k],x:null,fast:false,dtime:false,len:ZAP_SECS,toEnd:false},
+        function(chs){parts.push(chs);next(k+1)});
+    })(0);
+  }
+
+  function sNow(){return stopValue(sg.at||0,sg.choice.f)}
+  function sVariant(){
+    var b=sg.bounds,at=sg.at||0;
+    if(sg.choice.k!=='zap'||!b)return '';
+    for(var i=0;i<b.length;i++)if(at<b[i].end)return 'Lige nu: '+THEMES[b[i].t].name.toLowerCase();
+    return '';
+  }
+  /* tallet, bjælken og straffen; opdateres 10 gange i sekundet, mens sangen spiller */
+  function drawLive(){
+    var v=sg.state==='stopped'?sg.frozen:sNow();
+    $('sval').textContent=v;$('spen').textContent=penalty(v);
+    $('sbar').style.width=(100-100*Math.min(sg.at||0,STOP_TIME)/STOP_TIME)+'%';
+    var z=sVariant();$('svariant').textContent=z;$('svariant').hidden=!z;
+  }
+  function drawStop(){
+    var c=sg.choice,s=sg.state,last=sg.idx===sg.songs.length-1,turn=sg.idx%teams.length;
+    $('slabel').textContent='Stop sangen · sang '+(sg.idx+1)+' af '+sg.songs.length;
+    $('sname').textContent=c.name;
+    $('sby').textContent='Valgt af '+teams[turn].name+' · point '+fmtF(c.f);
+    var go=$('sgo');
+    go.hidden=s==='stopped';go.disabled=s==='loading'&&!sg.failed;
+    go.className='primary big'+(s==='playing'?' stopbtn':'');
+    go.textContent=sg.failed?'Spring sangen over':{loading:'Gør klar …',ready:'Start sangen',playing:'Stop!',paused:'Spil videre',done:last?'Afslut spillet':'Næste sang'}[s];
+    $('sstatus').textContent=sg.failed?'Sangen kunne ikke hentes. Tjek at telefonen er på nettet, eller spring sangen over.'
+      :s==='loading'?'Henter sangen og lægger benspændet på …':(sg.err||'');
+    $('sjudge').hidden=s!=='stopped';
+    if(s==='stopped'){
+      var v=sg.frozen,p=penalty(v),rows=$('sjudgerows');rows.textContent='';
+      $('sjudgehead').textContent='Stoppet ved '+v+' point';
+      teams.forEach(function(tm,k){
+        var box=el('div','teambox'),row=el('div','row');
+        box.appendChild(el('b',null,tm.name));
+        var r=el('button','pt','Rigtigt +'+v);r.type='button';r.setAttribute('aria-label',tm.name+' svarede rigtigt, '+v+' point');
+        r.addEventListener('click',function(){sJudge(k,true)});
+        var w=el('button',null,'Forkert −'+p);w.type='button';w.setAttribute('aria-label',tm.name+' svarede forkert, minus '+p+' point');
+        w.addEventListener('click',function(){sJudge(k,false)});
+        row.appendChild(r);row.appendChild(w);box.appendChild(row);rows.appendChild(box);
+      });
+    }
+    $('smsg').textContent=sg.msg||'';$('smsg').hidden=!sg.msg;
+    $('sanswer').textContent=sg.song.artist+' - '+sg.song.title;
+    $('sanswer').hidden=!sg.shown;$('sreveal').hidden=sg.shown;
+    $('srest').hidden=s!=='done'||!player||!sg.url||player.ended;
+    $('sgive').hidden=!(s==='playing'||s==='paused'||s==='stopped');
+    $('sundo').hidden=!sg.log.length;
+    stopTeams($('steams'),-1);
+    drawLive();
+  }
+
+  function sPlay(){
+    stop();                       /* et klip fra et andet spil må ikke spille med */
+    if(!player)newPlayer();
+    if(!sg.marked){sg.marked=true;markPlayed([sg.song])}
+    if(player.src!==sg.url){
+      player.src=sg.url;
+      /* en ny afspiller efter en fejl skal fortsætte, hvor sangen var nået til */
+      if(sg.at>0){var at=sg.at,pl=player;pl.addEventListener('loadedmetadata',function f(){pl.removeEventListener('loadedmetadata',f);try{pl.currentTime=at}catch(e){}})}
+    }
+    var my=++sg.playNo,t0=sg.at,p=player.play();
+    sg.state='playing';sg.msg='';sg.err='';
+    if(p)p.catch(function(e){sFail(e&&e.name||'fejl',my)});
+    setTimeout(function(){
+      if(sg&&sg.playNo===my&&sg.state==='playing'&&!document.hidden&&player&&player.currentTime<=t0&&!player.ended)sFail('intet svar',my);
+    },3000);
+    clearInterval(sTimer);sTimer=setInterval(sTick,100);
+    drawStop();
+  }
+  function sFail(why,my){
+    if(!sg||sg.playNo!==my)return;
+    clearInterval(sTimer);
+    if(player)player.pause();
+    player=null;                  /* næste tryk begynder med en ny afspiller */
+    sg.state=sg.at>0?'paused':'ready';
+    sg.err='Lyden gik ikke i gang ('+why+'). Prøv igen, eller genindlæs siden.';
+    drawStop();
+  }
+  function sTick(){
+    if(!sg||sg.state!=='playing'||!player){clearInterval(sTimer);return}
+    sg.at=player.currentTime;
+    if(player.ended){
+      clearInterval(sTimer);sg.state='done';sg.shown=true;sg.msg='Sangen er slut. Ingen fik point.';drawStop();return;
+    }
+    /* telefonen kan selv have sat sangen på pause, fx da den blev låst */
+    if(player.paused){clearInterval(sTimer);sg.state='paused';drawStop();return}
+    drawLive();
+  }
+  function sHalt(){
+    if(player){player.pause();sg.at=player.currentTime}
+    clearInterval(sTimer);
+    sg.frozen=sNow();sg.state='stopped';sg.msg='';drawStop();
+  }
+  function sJudge(k,right){
+    var v=sg.frozen,pts=right?v:-penalty(v);
+    teams[k].score+=pts;saveTeams();
+    sg.log.push({k:k,pts:pts,v:v,at:sg.at});
+    if(right){sg.state='done';sg.shown=true;sg.msg=teams[k].name+' fik '+v+' point.'}
+    else{sg.state='paused';sg.msg=teams[k].name+' svarede forkert og mistede '+(-pts)+' point.'}
+    drawStop();
+  }
+  /* Fortryd: pointene gives tilbage. Er der ikke sket noget siden, kan der dømmes igen ved samme stop. */
+  function sUndo(){
+    var u=sg.log.pop();if(!u)return;
+    teams[u.k].score-=u.pts;saveTeams();
+    var back=(u.pts>0&&sg.state==='done')||(u.pts<0&&sg.state==='paused'&&sg.at===u.at);
+    if(back){
+      clearInterval(sTimer);
+      if(player){player.pause();try{player.currentTime=u.at}catch(e){}}
+      sg.at=u.at;sg.frozen=u.v;sg.state='stopped';sg.msg='';
+    }else sg.msg=(u.pts<0?'Straffen til ':'Pointene til ')+teams[u.k].name+' er fortrudt.';
+    drawStop();
+  }
+  function sNext(){
+    clearInterval(sTimer);stop();
+    sg.last=sg.choice.k;sg.idx+=1;
+    if(sg.idx>=sg.songs.length)finish();else stopPick();
+  }
+  $('sgo').addEventListener('click',function(){
+    if(sg.failed){sNext();return}
+    var s=sg.state;
+    if(s==='ready'||s==='paused')sPlay();
+    else if(s==='playing')sHalt();
+    else if(s==='done')sNext();
+  });
+  $('sresume').addEventListener('click',sPlay);
+  $('sgive').addEventListener('click',function(){
+    clearInterval(sTimer);if(player)player.pause();
+    sg.state='done';sg.shown=true;sg.msg='Ingen fik point for sangen.';drawStop();
+  });
+  $('sreveal').addEventListener('click',function(){sg.shown=true;drawStop()});
+  $('srest').addEventListener('click',function(){if(player&&!player.ended){player.play();this.hidden=true}});
+  $('sundo').addEventListener('click',sUndo);
+  $('spickquit').addEventListener('click',finish);
+  $('squit').addEventListener('click',finish);
+
   $('prequit').addEventListener('click',finish);
   $('prego').addEventListener('click',function(){step.phase='turn';gate();saveTeams();drawLen();show('game')});
 })();

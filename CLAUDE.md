@@ -11,10 +11,11 @@ Se README.md for opbygning, lokal kørsel og udgivelse. Al tekst i appen er på 
 
 ## Begreber
 
-- **En playliste er kun sange.** Runder, benspænd og dobbelt point hører til spillet og vælges i opsætningen (`v-setup`), som alle fire spil deler (`GAMES`).
+- **En playliste er kun sange.** Runder, benspænd og dobbelt point hører til spillet og vælges i opsætningen (`v-setup`), som alle fem spil deler (`GAMES`).
 - `newDraw()` trækker sangene: ligeligt fra de valgte playlister, aldrig samme sang to gange, og sange, der ikke er spillet før på telefonen, kommer først (`sekundquiz.played`).
 - **Farver på knapper:** rød (`primary`) er kun den næste handling. Messingkant (`pt`) giver point, og fyldt med ✓ er givet. Alt, der giver point, skal kunne fortrydes.
 - **Zapperen** (`zap`) har et benspænd pr. længde (`step.zaps`). `theme()` giver det, der gælder lige nu, og `baseTheme()` giver selve valget. Nyt benspænd i butikken trækker fra `SINGLE`.
+- **Stop sangen** (`sg`, `v-spick`, `v-stop`) regner hele smagsprøven færdig med `renderClip()`, før den kan startes, og spiller den i lydelementet med pause og fortsæt. Pointene regnes ud fra `player.currentTime`. Faktorerne står i `STOP_CHOICES`. Ingen runder, ingen dobbelt point.
 - Sabotage og sats findes kun i runder uden benspænd og ikke i Først til svaret og Jeopardy.
 - **En omgang** i Hver sin sang er én sang til hvert hold. Tilfældigt benspænd trækkes pr. omgang, ikke pr. sang, og halv eller dobbelt fart følger også omgangen. Starten går på skift.
 

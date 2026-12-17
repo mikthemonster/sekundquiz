@@ -5,14 +5,15 @@ Gæt sangen på færrest sekunder. En musikquiz til telefonen, hvor klippet star
 **Spil:** https://mikthemonster.github.io/sekundquiz/
 **Lydlab:** https://mikthemonster.github.io/sekundquiz/lab.html
 
-## De fire spil
+## De fem spil
 
 - **Først til svaret:** alle gætter på samme sang, og den hurtigste får pointene.
 - **Gæt på omgang:** holdene skiftes til at svare på samme sang.
 - **Hver sin sang:** hvert hold får sin egen sang, og de andre må stjæle. Alle hold får samme benspænd i en omgang, og et nyt hold begynder hver omgang.
+- **Stop sangen:** sangen spiller, og pointene falder. Det første hold, der råber stop, må gætte. Holdene vælger på skift benspænd, og sværere benspænd ganger pointene op.
 - **Jeopardy:** et bræt med benspænd og længder.
 
-Alle spil startes fra samme opsætning: hold, playlister og (undtagen i Jeopardy) runder. Sangene trækkes tilfældigt, når spillet starter.
+Alle spil startes fra samme opsætning: hold, playlister og (undtagen i Jeopardy og Stop sangen) runder. Sangene trækkes tilfældigt, når spillet starter.
 
 ## Sådan er den bygget
 
