@@ -12,7 +12,7 @@ Gæt sangen på færrest sekunder. En musikquiz til telefonen, hvor klippet star
 - **Hver sin sang:** hvert hold får sin egen sang, og de andre må stjæle. Alle hold får samme benspænd i en omgang, og et nyt hold begynder hver omgang.
 - **Budrunden:** holdene byder ned, hvor få sekunder de skal bruge. Det laveste bud får sangen og har ét gæt. Forkert svar koster det halve, og så må de andre gætte på et længere klip.
 - **Stop sangen:** sangen spiller, og pointene falder. Det første hold, der råber stop, må gætte. Holdene vælger på skift benspænd, og sværere benspænd ganger pointene op.
-- **4 på stribe:** fire sange lige efter hinanden med et par sekunder af hver. Holdene skiftes til at få en stribe, eller alle hører samme stribe og skriver svarene ned. 1 point pr. rigtig sang og 2 ekstra for alle fire. Sekunderne vælges i opsætningen.
+- **4 på stribe:** nogle sange lige efter hinanden (fire, hvis man ikke vælger andet) med et par sekunder af hver. Holdene skiftes til at få en stribe, eller alle hører samme stribe og skriver svarene ned. 1 point pr. rigtig sang og 2 ekstra for dem alle. Antal sange og sekunder vælges i opsætningen, og hver runde kan blive et sekund kortere.
 - **Mod uret:** ét hold ad gangen har et minut (eller den tid, der er valgt) til at gætte så mange sange som muligt. Rigtigt eller pas starter den næste sang med det samme.
 - **Jeopardy:** et bræt med benspænd og længder.
 

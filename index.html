@@ -319,8 +319,10 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     </div>
     <div class="row">
       <div class="stack"><label class="small muted" for="nrow" id="nrowlabel">Antal striber</label><select id="nrow"></select></div>
-      <div class="stack"><label class="small muted" for="rowsecs">Af hver sang</label><select id="rowsecs"></select></div>
+      <div class="stack"><label class="small muted" for="rowsongs">Sange pr. stribe</label><select id="rowsongs"></select></div>
+      <div class="stack"><label class="small muted" for="rowsecs" id="rowsecslabel">Sek. af hver sang</label><select id="rowsecs"></select></div>
     </div>
+    <label class="check"><input id="rowshrink" type="checkbox"><span>Et sekund mindre hver runde</span></label>
     <p class="small muted" id="rowtotal"></p>
   </div>
   <div class="panel" id="minpanel" hidden>
@@ -949,7 +951,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     {key:'stop',name:'Stop sangen',short:'Sangen spiller, og pointene falder. Råb stop, når I kan den.',
       help:'Sangen spiller fra smagsprøvens start, og pointene falder, mens den spiller: fra 100 til 10 på 15 sekunder. Det første hold, der råber stop, må gætte. Rigtigt svar giver pointene, forkert koster det halve, og så spiller sangen videre. Alle må stoppe igen. Før hver sang vælger holdene på skift et benspænd, og sværere benspænd ganger pointene op.'},
     {key:'row',name:'4 på stribe',short:'Fire sange i træk. Hvor mange kan I nå at gætte?',
-      help:'En stribe er fire sange lige efter hinanden med et par sekunder af hver. Holdene skiftes til at få en stribe og gætter så mange af sangene, de kan. Bagefter vises svarene, og der er 1 point pr. rigtig sang og 2 ekstra for alle fire. I vælger selv, hvor mange sekunder der spilles af hver sang. Alle hold kan også høre samme stribe og skrive deres svar ned.'},
+      help:'En stribe er nogle sange lige efter hinanden med et par sekunder af hver. Holdene skiftes til at få en stribe og gætter så mange af sangene, de kan. Bagefter vises svarene, og der er 1 point pr. rigtig sang og 2 ekstra for dem alle. I vælger selv, hvor mange sange en stribe har, og hvor mange sekunder der spilles af hver, og om hver runde skal være et sekund kortere end den forrige. Alle hold kan også høre samme stribe og skrive deres svar ned.'},
     {key:'min',name:'Mod uret',short:'Ét hold ad gangen. Hvor mange sange når I på et minut?',
       help:'Ét hold ad gangen har et minut. En sang spiller, og holdet gætter løs, til de har den eller siger pas. Så starter den næste med det samme. Hver rigtig sang giver 1 point. Uret står stille, mens en sang hentes, og en sang, der spiller færdig, tæller som pas.'},
     {key:'jeo',name:'Jeopardy',short:'Vælg felter på et bræt med benspænd og længder.',
@@ -965,7 +967,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
 
   /* Valgene huskes til næste gang. custom er null eller én indstilling pr. runde: {theme,per,double,pools}; pools null = spillets playlister */
   var opts=(function(){
-    var o={rounds:3,per:5,theme:'blend',startmode:'random',premode:'on',custom:null,stopPer:3,rowCount:5,rowSecs:5,rowmode:'turn',minSecs:60,minTurns:2,minShow:true},s=load('sekundquiz.setup',{});
+    var o={rounds:3,per:5,theme:'blend',startmode:'random',premode:'on',custom:null,stopPer:3,rowCount:5,rowSecs:5,rowN:4,rowShrink:false,rowmode:'turn',minSecs:60,minTurns:2,minShow:true},s=load('sekundquiz.setup',{});
     Object.keys(o).forEach(function(k){if(s&&s[k]!=null)o[k]=s[k]});
     if(!Array.isArray(o.custom))o.custom=null;
     if(o.custom)o.custom.forEach(function(c){if(c.theme!=='random'&&!THEMES[c.theme])c.theme='random'});
@@ -1022,7 +1024,8 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     $('roundpanel').hidden=jeo||stopG||game.key==='row'||game.key==='min';
     $('stoppanel').hidden=!stopG;$('startwrap').hidden=stopG||game.key==='min';
     $('rowpanel').hidden=game.key!=='row';$('minpanel').hidden=game.key!=='min';
-    $('prewrap').hidden=jeo||stopG||game.key==='free'||game.key==='bid';
+    /* sabotage og sats findes kun i Gæt på omgang og Hver sin sang */
+    $('prewrap').hidden=game.key!=='round'&&game.key!=='own';
     drawSegs();drawRounds();
   }
   $('clearpools').addEventListener('click',function(){
@@ -2488,14 +2491,18 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
 
   /* ---------- 4 på stribe: fire sange i træk med et par sekunder af hver. Alle hold hører samme stribe. ---------- */
   /* rw: {sets: striberne, idx, loads: hentning af kommende striber, tracks, url, bounds, state, played, shown, got, pts} */
-  var rw=null,rTimer=0,rTok=0,ROW_N=4,ROW_GAP=1,ROW_BONUS=2;
+  var rw=null,rTimer=0,rTok=0,ROW_GAP=1,ROW_BONUS=2;
+  /* sekunder af hver sang i en runde: et sekund mindre for hver runde, hvis det er valgt, men aldrig under 1 */
+  function rowSecsFor(first,shrink,round){return shrink?Math.max(1,first-round):first}
+  function rRound(i){return rw.turn?Math.floor(i/teams.length):i}
+  function rSecs(i){return rowSecsFor(rw.secs,rw.shrink,rRound(i))}
   function buildRow(){
     if(!chosenNames(chosen).length)return 'Vælg mindst én playliste.';
     draw=newDraw();
-    var turn=opts.rowmode!=='all',need=opts.rowCount*(turn?teams.length:1)*ROW_N,s=draw(chosen,need),sets=[];
+    var turn=opts.rowmode!=='all',per=opts.rowN,need=opts.rowCount*(turn?teams.length:1)*per,s=draw(chosen,need),sets=[];
     if(s.length<need)return 'De valgte playlister har kun '+nSongs(s.length)+'. Spillet skal bruge '+need+', så vælg en playliste mere eller færre striber.';
-    for(var i=0;i<s.length;i+=ROW_N)sets.push(s.slice(i,i+ROW_N));
-    rw={sets:sets,idx:0,loads:{},turn:turn};
+    for(var i=0;i<s.length;i+=per)sets.push(s.slice(i,i+per));
+    rw={sets:sets,idx:0,loads:{},turn:turn,n:per,secs:opts.rowSecs,shrink:!!opts.rowShrink};
     return '';
   }
   /* henter én sang i en stribe; kan den ikke hentes, trækkes en ny */
@@ -2511,8 +2518,8 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     p.catch(function(){});
     return p;
   }
-  /* striben regnes færdig som ét klip: hver sang i opts.rowSecs sekunder med et sekunds stilhed imellem */
-  function rRender(tr,done){
+  /* striben regnes færdig som ét klip: hver sang i secs sekunder med et sekunds stilhed imellem */
+  function rRender(tr,secs,done){
     var parts=[],my=rTok;
     (function next(k){
       if(my!==rTok)return;
@@ -2526,7 +2533,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
         });
         done(wav(out),bounds);return;
       }
-      renderClip({tracks:[tr[k]],t:'plain',x:null,fast:false,dtime:false,len:opts.rowSecs,toEnd:false},function(chs){parts.push(chs);next(k+1)});
+      renderClip({tracks:[tr[k]],t:'plain',x:null,fast:false,dtime:false,len:secs,toEnd:false},function(chs){parts.push(chs);next(k+1)});
     })(0);
   }
   function rowEnter(){
@@ -2541,7 +2548,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     p.then(function(tr){
       if(my!==rTok)return;
       rw.tracks=tr;
-      rRender(tr,function(url,b){
+      rRender(tr,rSecs(i),function(url,b){
         if(my!==rTok){URL.revokeObjectURL(url);return}
         rw.url=url;rw.bounds=b;rw.state='ready';drawRow();
       });
@@ -2581,8 +2588,8 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   function rToggle(i,k){
     var key=i+'-'+k,n=0,tm=teams[i];
     if(rw.got[key])delete rw.got[key];else rw.got[key]=true;
-    for(var j=0;j<ROW_N;j++)if(rw.got[i+'-'+j])n++;
-    var p=n+(n===ROW_N?ROW_BONUS:0);
+    for(var j=0;j<rw.n;j++)if(rw.got[i+'-'+j])n++;
+    var p=n+(n===rw.n?ROW_BONUS:0);
     tm.score+=p-rw.pts[i];rw.pts[i]=p;
     saveTeams();drawRow();
   }
@@ -2590,15 +2597,16 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     var s=rw.state,n=rw.sets.length,last=rw.idx===n-1,set=rw.sets[rw.idx],i;
     /* Et hold ad gangen: striberne går på skift, og kun holdet med striben får point for den */
     var who=rw.turn?rw.idx%teams.length:-1,cols=rw.turn?[who]:teams.map(function(t,i){return i});
-    $('rlabel').textContent='4 på stribe · '+(rw.turn?'stribe '+(rw.idx+1)+' af '+n+' · ':'')+opts.rowSecs+' sek. af hver sang';
+    var rounds=rRound(n-1)+1,secs=rSecs(rw.idx);
+    $('rlabel').textContent=rw.n+' på stribe · '+(rw.turn?'runde '+(rRound(rw.idx)+1)+' af '+rounds+' · ':'')+secs+' sek. af hver sang';
     $('rhead').textContent=rw.turn?teams[who].name:'Stribe '+(rw.idx+1)+' af '+n;
     $('rhelp').textContent=(rw.turn?'Tryk ud for de sange, '+teams[who].name+' havde rigtigt.':'Tryk ud for sangen under hvert hold, der havde den rigtigt.')
-      +' 1 point pr. sang og 2 ekstra for alle fire. Tryk igen for at fortryde.';
+      +' 1 point pr. sang og '+ROW_BONUS+' ekstra for alle '+rw.n+'. Tryk igen for at fortryde.';
     var playing=s==='playing';
-    $('rnow').textContent=playing?rw.at+1:ROW_N;
-    $('rnowtext').textContent=playing?'af '+ROW_N:'sange';
+    $('rnow').textContent=playing?rw.at+1:rw.n;
+    $('rnowtext').textContent=playing?'af '+rw.n:'sange · '+secs+' sek. af hver';
     var tk=$('rticks');tk.textContent='';
-    for(i=0;i<ROW_N;i++)tk.appendChild(el('i',(playing?i<=rw.at:rw.played)?'f':null));
+    for(i=0;i<rw.n;i++)tk.appendChild(el('i',(playing?i<=rw.at:rw.played)?'f':null));
     $('rstatus').textContent=rw.err||(s==='loading'?'Henter sangene …':s==='failed'?'Sangene kunne ikke hentes. Tjek at telefonen er på nettet, og prøv igen.':playing?'Spiller …':'');
     var pl=$('rplay');
     pl.className=(s==='failed'||!rw.played&&!rw.shown?'primary ':'')+'big';
@@ -2836,21 +2844,27 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   (function(){
     var i,o;
     for(i=1;i<=10;i++){o=el('option',null,i+(i===1?' stribe':' striber'));o.value=i;$('nrow').appendChild(o)}
-    [1,2,3,4,5,6,8,10].forEach(function(s){var o=el('option',null,s+' sek.');o.value=s;$('rowsecs').appendChild(o)});
+    for(i=1;i<=10;i++){o=el('option',null,i+' sek.');o.value=i;$('rowsecs').appendChild(o)}
+    for(i=2;i<=8;i++){o=el('option',null,nSongs(i));o.value=i;$('rowsongs').appendChild(o)}
     [[30,'30 sek.'],[45,'45 sek.'],[60,'1 minut'],[90,'1½ minut'],[120,'2 minutter']].forEach(function(x){var o=el('option',null,x[1]);o.value=x[0];$('minsecs').appendChild(o)});
     for(i=1;i<=5;i++){o=el('option',null,i+(i===1?' tur':' ture'));o.value=i;$('minturns').appendChild(o)}
   })();
   function drawExtraTotals(){
-    $('nrow').value=opts.rowCount;$('rowsecs').value=opts.rowSecs;
-    var turn=opts.rowmode!=='all',sets=opts.rowCount*(turn?teams.length:1);
+    $('nrow').value=opts.rowCount;$('rowsecs').value=opts.rowSecs;$('rowsongs').value=opts.rowN;$('rowshrink').checked=!!opts.rowShrink;
+    var turn=opts.rowmode!=='all',sets=opts.rowCount*(turn?teams.length:1),secs=[];
     $('nrowlabel').textContent=turn?'Striber pr. hold':'Antal striber';
-    $('rowtotal').textContent=(turn?'Holdene skiftes til at få en stribe. ':'Alle hold hører samme striber og skriver svarene ned. ')
-      +sets+(sets===1?' stribe':' striber')+' og '+nSongs(sets*ROW_N)+' i alt.';
+    $('rowsecslabel').textContent=opts.rowShrink?'Sek. i første runde':'Sek. af hver sang';
+    for(var r=0;r<opts.rowCount;r++)secs.push(rowSecsFor(opts.rowSecs,!!opts.rowShrink,r));
+    var says=secs.length>1?secs.slice(0,-1).join(', ')+' og '+secs[secs.length-1]:String(secs[0]);
+    $('rowtotal').textContent=(turn?'Holdene skiftes til at få en stribe, og en runde er én stribe til hvert hold. ':'Alle hold hører samme striber og skriver svarene ned. ')
+      +sets+(sets===1?' stribe':' striber')+' og '+nSongs(sets*opts.rowN)+' i alt.'
+      +(opts.rowShrink&&secs.length>1?' Sekunder af hver sang runde for runde: '+says+'.':'');
     $('minsecs').value=opts.minSecs;$('minturns').value=opts.minTurns;
     var n=teams.length*opts.minTurns;
     $('mintotal').textContent=n+(n===1?' tur':' ture')+' i alt med '+teams.length+' hold. Holdene skiftes.';
   }
-  [['nrow','rowCount'],['rowsecs','rowSecs'],['minsecs','minSecs'],['minturns','minTurns']].forEach(function(x){
+  $('rowshrink').addEventListener('change',function(){opts.rowShrink=this.checked;saveOpts();$('startmsg').textContent='';drawExtraTotals()});
+  [['nrow','rowCount'],['rowsecs','rowSecs'],['rowsongs','rowN'],['minsecs','minSecs'],['minturns','minTurns']].forEach(function(x){
     $(x[0]).addEventListener('change',function(){opts[x[1]]=+this.value;saveOpts();$('startmsg').textContent='';drawExtraTotals()});
   });
 
