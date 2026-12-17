@@ -375,7 +375,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   </div>
   <div id="prebox" class="stack"></div>
   <div class="panel"><div id="preteams" class="stack"></div></div>
-  <button id="prego" type="button" class="primary big">Spil klippet</button>
+  <button id="prego" type="button" class="primary big">Videre</button>
   <button id="prequit" type="button" class="back">Stop spillet</button>
 </section>
 
@@ -1362,7 +1362,6 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     p2.appendChild(sats);
     box.appendChild(p2);
     drawTeams($('preteams'),false);
-    $('prego').textContent='Spil klippet ('+L+' sek.)';
   }
 
   /* Budrunden: før hver sang byder holdene på skift ned, hvor få sekunder de skal bruge. Hvert bud skal være lavere end
@@ -2870,10 +2869,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   });
 
   $('prequit').addEventListener('click',finish);
-  $('prego').addEventListener('click',function(){
-    step.phase='turn';gate();saveTeams();drawLen();show('game');
-    if(step.tracks)playClip(L,step.plain);
-  });
+  $('prego').addEventListener('click',function(){step.phase='turn';gate();saveTeams();drawLen();show('game')});
 })();
 </script>
 </body>
