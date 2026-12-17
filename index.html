@@ -1744,7 +1744,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     draw=newDraw();
     var need=opts.stopPer*teams.length,s=draw(chosen,need);
     if(s.length<need)return 'De valgte playlister har kun '+nSongs(s.length)+'. Spillet skal bruge '+need+', så vælg en playliste mere eller færre sange pr. hold.';
-    sg={songs:s,idx:0,last:null,playNo:0};
+    sg={songs:s,idx:0,playNo:0};
     return '';
   }
   function stopTeams(target,turn){
@@ -1765,11 +1765,11 @@ details.group>.chips,details.group>.stack{margin-top:8px}
     $('spickwho').textContent=teams[turn].name+' vælger benspænd';
     var box=$('spicklist');box.textContent='';
     STOP_CHOICES.forEach(function(c){
-      var b=el('button','listbtn choice');b.type='button';b.disabled=c.k===sg.last;
+      var b=el('button','listbtn choice');b.type='button';
       var a=el('span');a.appendChild(el('b',null,c.name));
-      a.appendChild(el('small',null,b.disabled?'Brugt ved sangen før':'Op til '+(STOP_TOP*c.f)+' · straf op til '+penalty(STOP_TOP*c.f)));
+      a.appendChild(el('small',null,'Op til '+(STOP_TOP*c.f)+' · straf op til '+penalty(STOP_TOP*c.f)));
       b.appendChild(a);b.appendChild(el('span','f',fmtF(c.f)));
-      b.setAttribute('aria-label',c.name+', point '+fmtF(c.f)+(b.disabled?', brugt ved sangen før':''));
+      b.setAttribute('aria-label',c.name+', point '+fmtF(c.f));
       b.addEventListener('click',function(){stopChoose(c)});
       box.appendChild(b);
     });
@@ -1943,7 +1943,7 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   }
   function sNext(){
     clearInterval(sTimer);stop();
-    sg.last=sg.choice.k;sg.idx+=1;
+    sg.idx+=1;
     if(sg.idx>=sg.songs.length)finish();else stopPick();
   }
   $('sgo').addEventListener('click',function(){
