@@ -1247,13 +1247,15 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     return '';
   }
 
+  /* spillets navn øverst på skærmen: for Små skridt kun endelsen (På skift) */
+  function gameTag(){return game.name.split(' – ').pop()}
   function enter(){
     step=steps[idx];
     var newRound=idx===0||steps[idx-1].r!==step.r;
     if(newRound){
       var rd=rounds[step.r],t=THEMES[rd.theme];
       var count=steps.filter(function(s){return s.r===step.r}).length;
-      $('roundno').textContent='Runde '+(step.r+1)+' af '+rounds.length;
+      $('roundno').textContent=gameTag()+' · runde '+(step.r+1)+' af '+rounds.length;
       $('roundname').textContent=t.name;
       $('rounddesc').textContent=rd.theme==='mix'&&opts.playmode==='own'?'Alle hold får samme benspænd i en omgang, og så skifter det. Det står på skærmen, hvilket der gælder.':t.desc;
       $('roundextra').textContent=(rd.double?'Dobbelt point i denne runde. ':'')+count+(count===1?' opgave.':' opgaver.');
@@ -1625,7 +1627,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     if(opts.playmode!=='free'&&opts.playmode!=='bid'&&opts.premode==='on'&&theme()==='plain')step.phase='pre';
     if(opts.playmode==='bid'){step.phase='bid';step.bid={who:step.turn,by:-1,secs:0,out:{},hist:[]}}
     $('answer').hidden=true;$('reveal').hidden=false;
-    $('roundlabel').textContent='Runde '+(step.r+1)+' · '+THEMES[rounds[step.r].theme].name+(rounds[step.r].double?' · dobbelt point':'');
+    $('roundlabel').textContent=gameTag()+' · runde '+(step.r+1)+' · '+THEMES[rounds[step.r].theme].name+(rounds[step.r].double?' · dobbelt point':'');
     $('songno').textContent=(step.songs.length>1?'Opgave ':'Sang ')+(idx+1)+' af '+steps.length;
     $('songof').textContent='';
     /* Knappen nederst: første tryk viser svaret og spiller sangen, andet tryk går videre */
