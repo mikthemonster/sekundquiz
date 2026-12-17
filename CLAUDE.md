@@ -21,6 +21,7 @@ Se README.md for opbygning, lokal kørsel og udgivelse. Al tekst i appen er på 
 
 ## Godt at vide
 
+- **Hent en playliste ind** (`v-import`): Spotify læses ikke automatisk, hverken via deres API (spil er forbudt) eller deres sider (vilkårene). Kun deres oEmbed bruges, til navn og billede. Brugeren henter listen hos Chosic eller Exportify; appen bruger kun kunstner og titel fra filen og søger hos Apple med 3,2 sekunder imellem (`impPick()` vælger som scripts i `lokalt/`).
 - Den skal virke på en iPhone i Safari, cirka 375 px bred. Lyd kan kun startes af et tryk.
 - **Ingen levende AudioContext i appen.** Den dør, når en iPhone låses, og kan ikke vækkes, heller ikke ved at lave en ny. Klippet regnes færdigt i et OfflineAudioContext, laves til wav og afspilles i et lydelement (`unlockPlayer()` skal kaldes direkte fra trykket). `lab.html` bruger stadig Web Audio og kan blive tavs efter låsning.
 - Apples søgning tåler cirka 20 kald i minuttet, så scripts venter 3,2 sekunder mellem kald.

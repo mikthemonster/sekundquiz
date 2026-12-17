@@ -15,6 +15,10 @@ Gæt sangen på færrest sekunder. En musikquiz til telefonen, hvor klippet star
 
 Alle spil startes fra samme opsætning: hold, playlister og (undtagen i Jeopardy og Stop sangen) runder. Sangene trækkes tilfældigt, når spillet starter.
 
+## Egne playlister
+
+Under Playlister kan man lave sine egne eller hente en ind. En Spotify-playliste hentes ud som fil hos [Chosic](https://www.chosic.com/spotify-playlist-exporter/) (uden login) eller Exportify, og appen finder sangene hos Apple. Man kan også sætte "Kunstner - Titel" ind som tekst.
+
 ## Sådan er den bygget
 
 En statisk side uden server, login og byggetrin. Lyden er Apples offentlige 30-sekunders smagsprøver, som telefonen selv henter og laver om med Web Audio.

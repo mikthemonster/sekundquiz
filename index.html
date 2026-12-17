@@ -122,6 +122,11 @@ details.group>.chips,details.group>.stack{margin-top:8px}
 .sbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 .sbar i{display:block;height:100%;width:100%;background:var(--brass)}
 .stopbtn{font-size:32px;min-height:104px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+label.filebtn{position:relative;display:flex;align-items:center;justify-content:center;font-weight:700;border:1.5px solid var(--line);border-radius:12px;min-height:52px;padding:14px 16px;cursor:pointer}
+label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
+#impinfo img{border-radius:8px;flex:none;object-fit:cover}
+#impinfo b{overflow-wrap:anywhere}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){button{transition:background .12s,border-color .12s}}
 </style>
@@ -146,7 +151,54 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   <button type="button" class="back" data-go="home">‹ Forside</button>
   <h1>Playlister</h1>
   <button id="newlist" type="button" class="primary">Ny playliste</button>
+  <button id="goimport" type="button">Hent en playliste ind fra Spotify eller en fil</button>
   <div id="listlist" class="stack" style="gap:14px"></div>
+</section>
+
+<!-- PLAYLISTER: HENT EN IND -->
+<section id="v-import" hidden>
+  <button type="button" class="back" data-go="lists">‹ Playlister</button>
+  <div>
+    <h1>Hent en playliste ind</h1>
+    <p class="muted">Fra Spotify eller en anden tjeneste. Appen finder sangene hos Apple, så de kan spilles.</p>
+  </div>
+  <div class="panel">
+    <h2>1. Link fra Spotify</h2>
+    <p class="small muted">I Spotify: tryk på de tre prikker ved playlisten, Del og Kopiér link. Playlisten skal være offentlig.</p>
+    <input id="implink" type="text" inputmode="url" placeholder="https://open.spotify.com/playlist/…" autocomplete="off" aria-label="Link til en Spotify-playliste">
+    <div id="impinfo" class="line" hidden><img id="impimg" alt="" width="56" height="56"><b id="impname"></b></div>
+    <p id="implinkmsg" class="small brass" role="status"></p>
+    <button id="impchosic" type="button" class="primary" disabled>Kopiér linket og åbn Chosic</button>
+    <p class="small muted">Hos Chosic: sæt linket ind i feltet øverst, tryk Start, og tryk Export to CSV, når sangene vises. Spørger telefonen, om filen skal hentes, så sig ja. Kom så tilbage hertil.</p>
+  </div>
+  <div class="panel">
+    <h2>2. Vælg filen</h2>
+    <p class="small muted">På en iPhone ligger filen i Arkiver under Overførsler. Filer fra Exportify og TuneMyMusic virker også.</p>
+    <label class="filebtn"><input id="impfile" class="vh" type="file" accept=".csv,.txt,text/csv,text/plain">Vælg fil</label>
+  </div>
+  <div class="panel">
+    <h2>Eller sæt sangene ind som tekst</h2>
+    <textarea id="imptext" rows="5" placeholder="Kunstner - Titel&#10;Kunstner - Titel" aria-label="Sange, én pr. linje"></textarea>
+    <button id="imptextgo" type="button">Læs sangene</button>
+  </div>
+  <p id="impreadmsg" class="small brass" role="status"></p>
+  <div class="panel" id="impready" hidden>
+    <h2>Klar til at finde sangene</h2>
+    <p id="impfound"></p>
+    <div class="stack"><label class="small muted" for="impnm">Playlistens navn</label><input id="impnm" type="text" autocomplete="off"></div>
+    <div class="stack" id="impcountwrap"><label class="small muted" for="impcount">Hvor mange sange</label><select id="impcount"></select></div>
+    <p class="small muted" id="impeta"></p>
+    <button id="impgo" type="button" class="primary big">Find sangene hos Apple</button>
+  </div>
+  <div class="panel" id="impprog" hidden>
+    <h2 id="impstate"></h2>
+    <div class="sbar" aria-hidden="true"><i id="impbar"></i></div>
+    <p id="impcountline" role="status"></p>
+    <p class="small brass" id="impnote"></p>
+    <button id="impstop" type="button">Stop</button>
+    <button id="impopen" type="button" class="primary" hidden>Åbn playlisten</button>
+    <div id="impmissing" class="stack small"></div>
+  </div>
 </section>
 
 <!-- PLAYLISTER: SE EN, DER IKKE ER ENS EGEN -->
@@ -504,10 +556,11 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   function saveTeams(){store('sekundquiz.teams',teams)}
 
   /* ---------- visninger ---------- */
-  var VIEWS=['home','lists','show','edit','setup','round','pre','game','end','jboard','jcell','spick','stop'];
+  var VIEWS=['home','lists','show','edit','setup','round','pre','game','end','jboard','jcell','spick','stop','import'];
   function show(v){
     VIEWS.forEach(function(n){$('v-'+n).hidden=n!==v});
     if(v==='lists')drawLists();
+    if(v==='import')impShow();
     if(v==='setup'){$('startmsg').textContent='';drawSetup()}
     window.scrollTo(0,0);
   }
@@ -1987,6 +2040,223 @@ details.group>.chips,details.group>.stack{margin-top:8px}
   $('sundo').addEventListener('click',sUndo);
   $('spickquit').addEventListener('click',finish);
   $('squit').addEventListener('click',finish);
+
+  /* ---------- hent en playliste ind: fra en fil eller en tekst med kunstner og titel ---------- */
+  /* Spotify kan ikke læses herfra. Brugeren henter listen ud hos Chosic (uden login) eller Exportify og vælger filen.
+     Appen bruger kun kunstner og titel; resten af filen, fx hvem der har lagt sangen på listen, smides væk.
+     Sangene findes hos Apple, som tåler cirka 20 opslag i minuttet, så der går 3,2 sekunder mellem hvert. */
+  var CHOSIC='https://www.chosic.com/spotify-playlist-exporter/';
+  var IMP_BAD=[/\blive\b/,/\bremix/,/karaoke/,/re-?record/,/tribute/,/instrumental/,/\bacoustic\b/,/made famous/,/originally performed/,
+    /in the style of/,/\bcover\b/,/\bdemo\b/,/8-bit/,/lullaby/,/workout/];
+  var NONWORD=(function(){try{return new RegExp('[^\\p{L}\\p{N}]','gu')}catch(e){return /[^0-9a-zÀ-ɏ]/g}})();
+  var imp={rows:null,link:'',spotName:'',look:0,running:false,stop:false,wake:null};
+  function normT(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(NONWORD,'')}
+  function cleanT(t){
+    return String(t||'').split(' - ')[0]                       /* "- 2005 Remaster", "- Radio Edit" */
+      .replace(/\s*[\(\[](feat|with|ft|from)\.?[^\)\]]*[\)\]]/gi,'').replace(/\s*\[[^\]]*\]/g,'').trim();
+  }
+  function spotifyLink(s){
+    var m=String(s||'').match(/https?:\/\/(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|album|track|artist)\/[A-Za-z0-9]+|spotify\.link\/[A-Za-z0-9]+)[^\s]*/);
+    return m?{url:m[0],kind:m[1]||'link'}:null;
+  }
+  function csvRows(text,d){
+    var rows=[],row=[],f='',q=false,i,c;
+    for(i=0;i<text.length;i++){
+      c=text.charAt(i);
+      if(q){if(c==='"'){if(text.charAt(i+1)==='"'){f+='"';i++}else q=false}else f+=c;continue}
+      if(c==='"'&&f==='')q=true;
+      else if(c===d){row.push(f);f=''}
+      else if(c==='\n'||c==='\r'){if(c==='\r'&&text.charAt(i+1)==='\n')i++;row.push(f);f='';rows.push(row);row=[]}
+      else f+=c;
+    }
+    if(f!==''||row.length){row.push(f);rows.push(row)}
+    return rows;
+  }
+  /* Giver [{artist,title,line}] fra en CSV-fil (Chosic, Exportify, TuneMyMusic), Chosics tekstfil, en tekst med
+     "Kunstner - Titel" pr. linje eller appens egen tekst (med Apples nummer foran, så der ikke skal søges). */
+  function parseSongs(text){
+    text=String(text||'').replace(/^﻿/,'');
+    var first=text.split(/\r?\n/,1)[0]||'',out=[],name='';
+    var d=first.indexOf('\t')>=0?'\t':(first.split(';').length>first.split(',').length?';':',');
+    var head=(csvRows(first,d)[0]||[]).map(function(h){return h.trim().toLowerCase()}),ti=-1,ai=-1;
+    head.forEach(function(h,i){
+      if(ti<0&&/^(song|track name|track|title|titel|sang|song name|track title|name|navn)$/.test(h))ti=i;
+      if(ai<0&&/artist|kunstner/.test(h))ai=i;
+    });
+    if(ti>=0&&ai>=0){
+      csvRows(text,d).slice(1).forEach(function(r){
+        var t=(r[ti]||'').trim(),all=(r[ai]||'').trim();
+        if(t)out.push({artist:all.split(',')[0].trim(),title:t,line:(all?all+' - ':'')+t});
+      });
+      return {rows:out,name:''};
+    }
+    text.split(/\r?\n/).forEach(function(line){
+      line=line.trim();
+      var nm=line.match(/^navn:\s*(.+)$/i);if(nm){name=nm[1].trim();return}
+      if(!line||line.charAt(0)==='#')return;
+      var own=line.match(/^(\d{6,})\s+(.+?)\s+-\s+(.+)$/);
+      if(own){out.push({id:+own[1],artist:own[2],title:own[3],line:own[2]+' - '+own[3]});return}
+      line=line.replace(/^\d+\s*[\.\)]\s+/,'');
+      var m=line.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+      if(m)out.push({artist:m[1].split(',')[0].trim(),title:m[2].trim(),line:line});
+      else out.push({artist:'',title:line,line:line});
+    });
+    return {rows:out,name:name};
+  }
+  /* Samme valg som i scripts, der byggede de faste playlister: kunstneren skal passe, titlen skal begynde ens,
+     og liveudgaver, remix, karaoke og den slags springes over, medmindre den oprindelige titel selv er sådan en */
+  function impPick(artist,title,orig,hits){
+    var a=normT(artist),t=normT(title.split('(')[0]).slice(0,12),low=String(orig).toLowerCase();
+    var allow=IMP_BAD.filter(function(re){return re.test(low)});
+    for(var i=0;i<hits.length;i++){
+      var x=hits[i];if(!x.previewUrl)continue;
+      var xa=normT(x.artistName),text=(x.trackName+' '+(x.collectionName||'')).toLowerCase();
+      if(a&&!(xa&&(xa.indexOf(a)>=0||a.indexOf(xa)>=0)))continue;
+      if(t&&normT(x.trackName).indexOf(t)<0)continue;
+      if(IMP_BAD.some(function(re){return allow.indexOf(re)<0&&re.test(text)}))continue;
+      return x;
+    }
+    return null;
+  }
+  function impSearch(term,attempt){
+    return fetch('https://itunes.apple.com/search?entity=song&limit=15&country=dk&term='+encodeURIComponent(term))
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(function(d){$('impnote').textContent='';return d.results||[]})
+    .catch(function(){
+      if(attempt>=3||imp.stop)return null;
+      $('impnote').textContent='Apple beder os vente lidt. Det fortsætter af sig selv.';
+      return new Promise(function(res){setTimeout(res,20000*(attempt+1))}).then(function(){return impSearch(term,attempt+1)});
+    });
+  }
+  /* skærmen holdes tændt, mens sangene findes, for en slukket telefon sætter siden på pause */
+  function wakeOn(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){imp.wake=w},function(){})}catch(e){}}
+  function wakeOff(){if(imp.wake){imp.wake.release().catch(function(){});imp.wake=null}}
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&imp.running)wakeOn()});
+  function mins(k){var s=k*3.3;return s<60?'under et minut':'cirka '+Math.ceil(s/60)+' minutter'}
+
+  function impShow(){
+    if(imp.running)return;
+    $('impready').hidden=true;$('impprog').hidden=true;$('impreadmsg').textContent='';
+  }
+  $('implink').addEventListener('input',function(){
+    var l=spotifyLink(this.value),b=$('impchosic'),msg=$('implinkmsg'),my=++imp.look;
+    $('impinfo').hidden=true;imp.spotName='';imp.link='';b.disabled=true;
+    if(!l){msg.textContent=this.value.trim()?'Det ligner ikke et link fra Spotify.':'';return}
+    if(l.kind!=='playlist'&&l.kind!=='link'){
+      msg.textContent='Det er et link til '+{album:'et album',track:'en sang',artist:'en kunstner'}[l.kind]+'. Chosic kan kun hente playlister.';
+      return;
+    }
+    msg.textContent='';imp.link=l.url;b.disabled=false;
+    /* Spotify giver gerne navn og billede på en playliste til andre sider, men ikke sangene */
+    fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(l.url)).then(function(r){return r.ok?r.json():null}).then(function(d){
+      if(my!==imp.look||!d||!d.title)return;
+      imp.spotName=d.title;$('impname').textContent=d.title;
+      $('impimg').hidden=!d.thumbnail_url;if(d.thumbnail_url)$('impimg').src=d.thumbnail_url;
+      $('impinfo').hidden=false;
+    }).catch(function(){});
+  });
+  $('impchosic').addEventListener('click',function(){
+    var msg=$('implinkmsg');
+    try{
+      navigator.clipboard.writeText(imp.link).then(function(){msg.textContent='Linket er kopieret. Sæt det ind hos Chosic.'},
+        function(){msg.textContent='Linket kunne ikke kopieres. Kopiér det selv fra feltet ovenfor.'});
+    }catch(e){msg.textContent='Linket kunne ikke kopieres. Kopiér det selv fra feltet ovenfor.'}
+    window.open(CHOSIC,'_blank');
+  });
+  $('impfile').addEventListener('change',function(){
+    var f=this.files&&this.files[0],inp=this;if(!f)return;
+    var rd=new FileReader();
+    rd.onload=function(){impRead(String(rd.result),f.name.replace(/\.[a-z0-9]+$/i,''),'filen')};
+    rd.onerror=function(){$('impreadmsg').textContent='Filen kunne ikke læses. Prøv at hente den igen.'};
+    rd.readAsText(f);inp.value='';
+  });
+  $('imptextgo').addEventListener('click',function(){impRead($('imptext').value,'','teksten')});
+  function impRead(text,fname,what){
+    if(imp.running)return;
+    var p=parseSongs(text),n=p.rows.length,msg=$('impreadmsg');
+    $('impprog').hidden=true;
+    if(!n){
+      $('impready').hidden=true;
+      msg.textContent='Der var ingen sange i '+what+'. Hver linje skal være "Kunstner - Titel", eller filen skal have kolonner med kunstner og titel.';
+      return;
+    }
+    msg.textContent='';imp.rows=p.rows;
+    $('impnm').value=p.name||imp.spotName||fname||'Hentet playliste';
+    $('impfound').textContent=(what==='filen'?'Filen':'Teksten')+' har '+nSongs(n)+'.';
+    var sel=$('impcount');sel.textContent='';
+    [25,50,100].filter(function(x){return x<n}).concat([n]).forEach(function(x){
+      var o=el('option',null,x===n?(n>25?'Alle '+n:String(n)):x+' tilfældige');o.value=x;sel.appendChild(o);
+    });
+    sel.value=n<=50?n:50;$('impcountwrap').hidden=n<=25;
+    impEta();
+    $('impready').hidden=false;$('impready').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  function impEta(){
+    var k=+$('impcount').value,own=imp.rows.filter(function(r){return r.id}).length;
+    $('impeta').textContent=own>=k?'':'Det tager '+mins(k-Math.min(own,k))+', fordi Apple kun tillader omkring 20 opslag i minuttet. Lad siden være åben imens.';
+  }
+  $('impcount').addEventListener('change',impEta);
+  $('impgo').addEventListener('click',function(){
+    if(imp.running||!imp.rows)return;
+    var k=+$('impcount').value,rows=imp.rows.slice();
+    if(k<rows.length){shuffle(rows);rows=rows.slice(0,k)}
+    var l={id:uid(),name:$('impnm').value.trim()||'Hentet playliste',songs:[]};
+    lists.push(l);saveLists();
+    imp.list=l;imp.running=true;imp.stop=false;imp.missing=[];imp.fails=0;imp.err='';
+    wakeOn();
+    $('impready').hidden=true;$('impprog').hidden=false;$('impopen').hidden=true;$('impstop').hidden=false;
+    $('impmissing').textContent='';$('impnote').textContent='';
+    impStep(rows,0);
+  });
+  $('impstop').addEventListener('click',function(){imp.stop=true;this.disabled=true;$('impnote').textContent='Stopper efter denne sang …'});
+  $('impopen').addEventListener('click',function(){openEdit(imp.list)});
+  function impAdd(s){
+    var l=imp.list,k=songKey(s);
+    if(l.songs.some(function(o){return o.id===s.id||songKey(o)===k}))return;
+    l.songs.push(s);saveLists();
+  }
+  function impStep(rows,i){
+    var n=rows.length;
+    if(imp.stop||i>=n){impDone(n,i);return}
+    $('impstate').textContent='Finder sang '+(i+1)+' af '+n;
+    $('impcountline').textContent='Fundet: '+imp.list.songs.length+(imp.missing.length?' · ikke fundet: '+imp.missing.length:'');
+    $('impbar').style.width=(100*i/n)+'%';
+    var r=rows[i];
+    if(r.id){impAdd({id:r.id,artist:r.artist,title:r.title});impStep(rows,i+1);return}
+    var title=cleanT(r.title);
+    impSearch((r.artist?r.artist+' ':'')+title,0).then(function(hits){
+      if(hits===null){
+        imp.fails+=1;imp.missing.push(r.line);
+        if(imp.fails>=3){imp.stop=true;imp.err='Apple svarer ikke. Tjek at telefonen er på nettet, og prøv igen senere.'}
+      }else{
+        imp.fails=0;
+        var x=impPick(r.artist,title,r.title,hits);
+        if(x)impAdd({id:x.trackId,artist:x.artistName,title:x.trackName});else imp.missing.push(r.line);
+      }
+      setTimeout(function(){impStep(rows,i+1)},3200);
+    });
+  }
+  function impDone(n,i){
+    imp.running=false;wakeOff();
+    var l=imp.list,found=l.songs.length,box=$('impmissing');
+    $('impbar').style.width=(100*i/n)+'%';$('impstop').hidden=true;$('impstop').disabled=false;
+    $('impnote').textContent=imp.err||'';
+    if(!found){
+      lists=lists.filter(function(x){return x!==l});saveLists();
+      $('impstate').textContent='Ingen sange fundet';
+      $('impcountline').textContent=imp.err?'':'Apple havde ingen af sangene. Tjek at hver linje er "Kunstner - Titel".';
+    }else{
+      $('impstate').textContent=i<n?'Stoppet':'Færdig';
+      $('impcountline').textContent='Fundet '+found+' af '+i+(i<n?' (stoppet efter '+i+' af '+n+')':'')+'. Playlisten "'+l.name+'" ligger under Egne, og du kan rette i den.';
+      $('impopen').hidden=false;
+    }
+    box.textContent='';
+    if(imp.missing.length){
+      box.appendChild(el('p','muted','Ikke fundet hos Apple ('+imp.missing.length+'):'));
+      imp.missing.forEach(function(m){box.appendChild(el('p',null,m))});
+    }
+  }
+  $('goimport').addEventListener('click',function(){show('import')});
 
   $('prequit').addEventListener('click',finish);
   $('prego').addEventListener('click',function(){step.phase='turn';gate();saveTeams();drawLen();show('game')});
