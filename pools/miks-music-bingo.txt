@@ -20,17 +20,15 @@ gruppe: Mine
 1445669633 Bee Gees - Stayin' Alive
 1484413134 Ray Parker Jr. - Ghostbusters
 1347894092 David Bowie - "Heroes" (2017 Remaster)
-1874432085 Village People - YMCA (Live)
+6795719648 Village People - YMCA (Original Version 1978)
 294361430 Simply Red - Something Got Me Started
 341927852 Earth, Wind & Fire - Boogie Wonderland
 186166292 Michael Jackson - Don't Stop 'Til You Get Enough
 1744253558 Sabrina Carpenter - Espresso
-1706293738 Mumle - Det Modsatte
 1730410734 Beyoncé - TEXAS HOLD 'EM
 726172619 The Human League - Don't You Want Me (Remastered)
 780105870 Jan Hammer - Miami Vice Theme
 690591071 Jens Brixtofte - Video video (1997 Digital Remaster)
-282883594 Dolly Parton & Kenny Rogers - Islands In the Stream
 1365569655 Frankie Goes to Hollywood - Relax
 840431935 Whitney Houston - I Wanna Dance with Somebody (Who Loves Me)
 1443234133 Simple Minds - Don't You (Forget About Me) [12" Version]
@@ -45,3 +43,76 @@ gruppe: Mine
 6781080305 Queen - Another One Bites The Dust
 1305160127 Chris Rea - Driving Home For Christmas
 1709170792 John Lennon & Yoko Ono - Happy Xmas (War Is Over) [Ultimate Mix]
+1440847420 Volbeat - For Evigt (feat. Johan Olsen)
+185717604 Toto - Africa
+1297392650 Rednex - Cotton Eye Joe
+1440816837 ABBA - Dancing Queen
+688714706 Cut 'n' Move - Get Serious (Take No Crap)
+1440662041 2Pac - California Love (feat. Roger Troutman & Dr. Dre)
+1442964068 Mary J. Blige - Family Affair
+976832495 Van Halen - Jump
+1249588398 Cypress Hill - Insane in the Brain (Radio Edit)
+6820915667 Snap! - Rhythm Is a Dancer (12'' Version)
+6768601978 Snap! - The Power (7" Version)
+383840422 Paradisio - Bailando
+1440787347 Avicii - Levels (Radio Edit)
+1160733023 Sash! - Ecuador (Radio Edit)
+6786652238 Corona - The Rhythm of the Night (Rapino Brothers Radio Version)
+314596688 M/A/R/R/S - Pump Up the Volume (UK 12" Remix)
+767283556 Bomb the Bass - Beat Dis
+693468379 Dizzy Mizz Lizzy - Waterline
+267982253 Kaoma - Lambada
+1630235115 Everything But the Girl & Todd Terry - Missing (Todd Terry Club Mix)
+1552121134 Lipps, Inc. - Funkytown
+1512946315 Gipsy Kings - Volare (Nel Blu di Pinto di Blu)
+1164431860 Sash! - Encore une fois (Future Breeze Mix)
+250734713 Boney M. - Daddy Cool
+1443160098 Diana Ross - Upside Down
+710663065 Pet Shop Boys - Always On My Mind
+1442207781 DNA - Tom's Diner (feat. Suzanne Vega) [7" Version]
+275025196 Snow - Informer
+253700142 Kent - Kärleken Väntar
+1456446747 Earth, Wind & Fire - September
+456794433 Survivor - Eye of the Tiger
+311932036 The Pointer Sisters - Jump (for My Love)
+6781461224 Queen - I Want To Break Free
+724971921 Beastie Boys - Sabotage
+1442312375 Danseorkestret - Kom Tilbage Nu
+1475002923 David Bowie - Let's Dance
+1877126088 Mr. President - Coco Jamboo
+726416473 Blur - Song 2 (2012 Remaster)
+1443361858 Mory Kanté - Yeke Yeke (Short Mix)
+1582664367 Spice Girls - Wannabe
+891266905 Inna - Hot
+255638720 Modern Talking - Brother Louie
+1603627502 Tobias Rahim - Mucki Bar
+1610637260 andreas odbjerg - hjem fra fabrikken
+1050675369 Kim Larsen - De Smukke Unge Mennesker (Remastered)
+312802406 Blå Øjne - Romeo
+696581550 TV-2 - De Første Kærester På Månen
+1326135743 The Minds Of 99 - Alle Skuffer Over Tid
+1590500751 The Minds Of 99 - Under Din Sne
+1645446263 Blæst - Juice
+258725457 Thomas Helmig - Stupid Man
+1712918296 Alexandra Stan - Mr. Saxobeat (Radio Edit)
+348594111 KATO & Jon - Turn the Lights Off (Radio Edit)
+304839637 Robert Miles - Children (Radio Edit)
+1537984200 2 Unlimited - No Limit
+1443769846 CeCe Peniston - Finally
+1664602606 De La Soul - Ring Ring Ring (Ha Ha Hey)
+1676125928 Bryan Adams - Summer Of '69
+693750904 D-A-D - Bad Craziness
+1293903289 Eagles - Hotel California (Remastered)
+1443184298 U2 - Pride (In the Name of Love)
+1442950017 U2 - Where the Streets Have No Name
+1031604984 Fugees - Ready or Not
+872481409 Fugees - Killing Me Softly With His Song (Radio Edit)
+279366591 Will Smith - Men In Black
+1440800296 Technotronic - Pump Up the Jam
+959563977 Ace of Base - All That She Wants (2015 Remastered Version)
+1517591613 EMF - Unbelievable (2013 Remastered)
+1517447333 Oasis - Wonderwall
+724157567 Robbie Williams - Let Me Entertain You
+1586410661 Nirvana - Smells Like Teen Spirit (Remastered)
+270246724 TLC - Waterfalls
+255684918 Los del Río - Macarena (Bayside Boys Remix)
