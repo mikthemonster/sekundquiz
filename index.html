@@ -893,19 +893,28 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   })();
 
   /* ---------- træk sange ---------- */
-  /* Samme sang kan ligge på flere playlister med hvert sit id, så den kendes på kunstner og titel. */
-  function songKey(x){
-    function clean(s){
-      s=String(s||'').toLowerCase();
-      var t=s.replace(/[\(\[][^\)\]]*[\)\]]/g,'').split(' - ')[0].replace(/[^0-9a-zà-ÿ]+/g,'');
-      return t||s.replace(/\s+/g,'');
-    }
-    return clean(String(x.artist||'').split(/ & |, | feat/i)[0])+'|'+clean(x.title);
+  /* Samme sang kan ligge på flere playlister med hvert sit id, så den kendes på kunstner og titel. En sang får en nøgle
+     pr. kunstner (kunstner|titel), og to sange er den samme, hvis de deler en nøgle. Så er Hanne Boel & Lars H.U.G. det
+     samme som Lars H.U.G. & Hanne Boel, og Rufus & Chaka Khan det samme som Chaka Khan. Den første kunstner står først. */
+  function cleanKey(s){
+    s=String(s||'').toLowerCase();
+    var t=s.replace(/[\(\[][^\)\]]*[\)\]]/g,'').split(' - ')[0].replace(/[^0-9a-zà-ÿ]+/g,'');
+    return t||s.replace(/\s+/g,'');
   }
-  /* sange, der er spillet på denne telefon, og hvornår: {songKey:tid} */
+  function songKeys(x){
+    var t=cleanKey(x.title),out=[];
+    String(x.artist||'').split(/ & |, | feat/i).forEach(function(a){
+      var k=cleanKey(a)+'|'+t;
+      if(cleanKey(a)&&out.indexOf(k)<0)out.push(k);
+    });
+    return out.length?out:['|'+t];
+  }
+  function sameSong(a,b){var kb=songKeys(b);return songKeys(a).some(function(k){return kb.indexOf(k)>=0})}
+  /* sange, der er spillet på denne telefon, og hvornår: {kunstner|titel:tid}, en nøgle pr. kunstner */
   var played=load('sekundquiz.played',{});
+  function playedAt(ks){return ks.reduce(function(m,k){return Math.max(m,played[k]||0)},0)}
   function markPlayed(songs){
-    songs.forEach(function(s){played[songKey(s)]=Date.now()});
+    songs.forEach(function(s){var t=Date.now();songKeys(s).forEach(function(k){played[k]=t})});
     var keys=Object.keys(played);
     if(keys.length>3000){
       keys.sort(function(a,b){return played[a]-played[b]});
@@ -919,7 +928,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     var used={};
     return function(picked,n){
       var out=[],from=pools.filter(function(p){return picked[p.key]}).map(function(p){
-        var a=p.songs.map(function(s){return {s:s,k:songKey(s)}});shuffle(a);return a;
+        var a=p.songs.map(function(s){var ks=songKeys(s);return {s:s,ks:ks,at:playedAt(ks)}});shuffle(a);return a;
       });
       shuffle(from);
       function take(queues){
@@ -927,13 +936,13 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
           more=false;
           queues.forEach(function(q){
             if(out.length>=n)return;
-            while(q.length&&used[q[0].k])q.shift();
-            if(q.length){var x=q.shift();used[x.k]=true;out.push(x.s);more=true}
+            while(q.length&&q[0].ks.some(function(k){return used[k]}))q.shift();
+            if(q.length){var x=q.shift();x.ks.forEach(function(k){used[k]=true});out.push(x.s);more=true}
           });
         }
       }
-      take(from.map(function(a){return a.filter(function(x){return !played[x.k]})}));
-      if(out.length<n)take(from.map(function(a){return a.slice().sort(function(x,y){return (played[x.k]||0)-(played[y.k]||0)})}));
+      take(from.map(function(a){return a.filter(function(x){return !x.at})}));
+      if(out.length<n)take(from.map(function(a){return a.slice().sort(function(x,y){return x.at-y.at})}));
       shuffle(out);
       return out;
     };
@@ -2446,8 +2455,8 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   $('impstop').addEventListener('click',function(){imp.stop=true;this.disabled=true;$('impnote').textContent='Stopper efter denne sang …'});
   $('impopen').addEventListener('click',function(){openEdit(imp.list)});
   function impAdd(s){
-    var l=imp.list,k=songKey(s);
-    if(l.songs.some(function(o){return o.id===s.id||songKey(o)===k}))return;
+    var l=imp.list;
+    if(l.songs.some(function(o){return o.id===s.id||sameSong(o,s)}))return;
     l.songs.push(s);saveLists();
   }
   function impStep(rows,i){
