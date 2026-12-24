@@ -1671,12 +1671,17 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
      lydelement. En levende AudioContext bruges ikke: på iPhone er den død, når telefonen har været låst, og kan ikke vækkes. */
   var OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,SR=44100;
   var player=null,clipUrl='',silentUrl='';
-  function wav(chs){
-    var n=chs[0].length,ab=new ArrayBuffer(44+n*4),v=new DataView(ab),pcm=new Int16Array(ab,44),i,c;
+  /* Indløb: iPhonen (og især en Bluetooth-højttaler) slukker for lyden, når intet spiller, og de første brøkdele af et
+     sekund forsvinder, mens den vågner. Derfor begynder hvert klip med LEAD sekunders indløb. Det er ikke helt stille,
+     men uhørlig støj (±2 af 32767), for nogle højttalere bliver ved med at sove, så længe de kun får nuller. */
+  var LEAD=1;
+  function wav(chs,lead){
+    var n0=Math.floor((lead||0)*SR),n=n0+chs[0].length,ab=new ArrayBuffer(44+n*4),v=new DataView(ab),pcm=new Int16Array(ab,44),i,c;
     function txt(o,t){for(var k=0;k<t.length;k++)v.setUint8(o+k,t.charCodeAt(k))}
     txt(0,'RIFF');v.setUint32(4,36+n*4,true);txt(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);
     v.setUint32(24,SR,true);v.setUint32(28,SR*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);txt(36,'data');v.setUint32(40,n*4,true);
-    for(i=0;i<n;i++)for(c=0;c<2;c++){var x=chs[c][i];pcm[i*2+c]=x>1?32767:x<-1?-32767:x*32767}
+    for(i=0;i<n0*2;i++)pcm[i]=Math.floor(Math.random()*5)-2;
+    for(i=n0;i<n;i++)for(c=0;c<2;c++){var x=chs[c][i-n0];pcm[i*2+c]=x>1?32767:x<-1?-32767:x*32767}
     return URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));
   }
   function newPlayer(){
@@ -1686,7 +1691,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   /* Kaldes direkte fra trykket: iPhone tillader kun lyd, der er sat i gang af et tryk, og klippet er først klar lidt efter */
   function unlockPlayer(){
     if(!player)newPlayer();
-    if(!silentUrl){var z=new Float32Array(SR/5);silentUrl=wav([z,z])}
+    if(!silentUrl){var z=new Float32Array(0);silentUrl=wav([z,z],0.2)}
     player.src=silentUrl;
     var p=player.play();if(p)p.catch(function(){});
   }
@@ -1697,7 +1702,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
       stop();player=null;     /* næste tryk begynder med en ny afspiller */
       $('status').textContent='Lyden gik ikke i gang ('+why+'). Prøv igen, eller genindlæs siden.';
     }
-    clipUrl=wav(chs);player.src=clipUrl;
+    clipUrl=wav(chs,LEAD);player.src=clipUrl;
     var p=player.play();if(p)p.catch(function(e){failed(e&&e.name||'fejl')});
     setTimeout(function(){if(my===playToken&&!document.hidden&&player&&player.currentTime===0&&!player.ended)failed('intet svar')},3000);
   }
@@ -2114,7 +2119,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     var c=sg.choice,tr=sg.tracks[0],my=sTok;
     function ready(chs,bounds){
       if(my!==sTok||sg.choice!==c)return;
-      sg.url=wav(chs);sg.bounds=bounds||null;sg.state='ready';drawStop();
+      sg.url=wav(chs,LEAD);sg.bounds=bounds||null;sg.state='ready';drawStop();
     }
     if(c.k!=='zap'){
       renderClip({tracks:[tr],t:c.t,x:null,fast:c.fast,dtime:false,len:0,toEnd:true,maxOut:STOP_MAX},function(chs){ready(chs)});
@@ -2140,9 +2145,11 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
     })(0);
   }
 
-  function sNow(){return stopValue(sg.at||0,sg.choice.f)}
+  /* sg.at er afspillerens tid, som begynder med indløbet; pointene falder først, når selve sangen spiller */
+  function sTime(){return Math.max(0,(sg.at||0)-LEAD)}
+  function sNow(){return stopValue(sTime(),sg.choice.f)}
   function sVariant(){
-    var b=sg.bounds,at=sg.at||0;
+    var b=sg.bounds,at=sTime();
     if(sg.choice.k!=='zap'||!b)return '';
     for(var i=0;i<b.length;i++)if(at<b[i].end)return 'Lige nu: '+THEMES[b[i].t].name.toLowerCase();
     return '';
@@ -2151,7 +2158,7 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
   function drawLive(){
     var v=sg.state==='stopped'?sg.frozen:sNow();
     $('sval').textContent=v;$('spen').textContent=penalty(v);
-    $('sbar').style.width=(100-100*Math.min(sg.at||0,STOP_TIME)/STOP_TIME)+'%';
+    $('sbar').style.width=(100-100*Math.min(sTime(),STOP_TIME)/STOP_TIME)+'%';
     var z=sVariant();$('svariant').textContent=z;$('svariant').hidden=!z;
   }
   function drawStop(){
@@ -2542,9 +2549,9 @@ label.filebtn:focus-within{outline:3px solid var(--brass);outline-offset:2px}
         var out=[new Float32Array(len),new Float32Array(len)];
         parts.forEach(function(p,j){
           if(j)at+=gap;
-          out[0].set(p[0],at);out[1].set(p[1],at);bounds.push(at/SR);at+=p[0].length;
+          out[0].set(p[0],at);out[1].set(p[1],at);bounds.push(LEAD+at/SR);at+=p[0].length;
         });
-        done(wav(out),bounds);return;
+        done(wav(out,LEAD),bounds);return;
       }
       renderClip({tracks:[tr[k]],t:'plain',x:null,fast:false,dtime:false,len:secs,toEnd:false},function(chs){parts.push(chs);next(k+1)});
     })(0);
